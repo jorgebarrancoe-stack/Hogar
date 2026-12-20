@@ -72,7 +72,7 @@ const MENU = [
   { r: 'pagos', t: 'Pagos del hogar', movil: true },
   { r: 'gastos-dia', t: 'Gastos del día', movil: true },
   { r: 'protegido', t: 'Dinero protegido' },
-  { r: 'balances', t: 'Balances' },
+  { r: 'balances', t: 'Balances e historial', movil: true },
   { r: 'reportes', t: 'Reportes' },
   { r: 'historial', t: 'Historial' },
   { r: 'usuarios', t: 'Usuarios', admin: true },

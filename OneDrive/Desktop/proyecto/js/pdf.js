@@ -30,9 +30,10 @@ export async function descargarPDF(rep, nombreCartera) {
     body: [
       ['Saldo al inicio', cop(b.saldoInicial)], ['Ingresos recibidos', cop(b.ingresos)],
       ...(b.ajustes ? [['Ajustes de saldo', cop(b.ajustes)]] : []),
-      ['Gastos pagados', cop(b.pagado)], ['Dinero reservado', cop(b.reservado)], ['Pagos que faltan', cop(b.pendiente)],
+       ['Pagos del hogar', cop(b.pagosHogar ?? b.pagado ?? 0)], ['Gastos del día', cop(b.gastosDia ?? 0)],
+       ['Total de salidas', cop(b.totalSalidas ?? b.pagado ?? 0)], ['Dinero reservado', cop(b.reservado)], ['Pagos que faltan', cop(b.pendiente)],
       ['Saldo al final', cop(b.saldoFinal)], ['Ingresos menos gastos', cop(b.diferencia)],
-      ['Dinero protegido (aparte)', cop(b.protegido)],
+       ['Dinero protegido (descontado de la cartera)', cop(b.protegido)],
     ],
   });
 

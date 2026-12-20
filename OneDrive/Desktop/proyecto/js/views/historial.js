@@ -11,7 +11,7 @@ const ESTADO = { ingreso: 'Recibido', pago: 'Pagado', gasto_extra: 'Pagado', res
 export async function render(el) {
   const id = ctx.cartera.id;
   const [movs, aportes, nombres] = await Promise.all([cargar.movs(id), cargar.aportes(id), cargar.nombres()]);
-  // Protected contributions are listed here but are not part of the wallet movements.
+  // Protected contributions already have a linked ledger adjustment; show them once.
   const todos = [
     ...movs.filter((m) => !m.protegido_aporte_id).map((m) => ({ ...m, q: m.quincena || quincenaDe(m.fecha) })),
     ...aportes.map((a) => ({ id: a.id, tipo: 'protegido', concepto: a.descripcion || (a.es_inicial ? 'Saldo inicial protegido' : 'Aporte protegido'), categoria: '', valor: -Number(a.valor), fecha: a.fecha, q: quincenaDe(a.fecha), descripcion: '', creado_por: a.creado_por })),

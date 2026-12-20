@@ -195,7 +195,7 @@ export async function render(el) {
       if (g.estado === 'pagado') return false;
       const res = reservado[g.id] || 0;
       if (campos.valor < res) throw new Error('No se puede reservar más que el valor del gasto');
-      if (g.estado === 'reservado' && campos.valor !== Number(g.valor)) throw new Error('Este gasto ya tiene todo el dinero reservado. Libera la reserva en Pagos para cambiar el valor.');
+      if (g.estado === 'reservado' && campos.valor !== Number(g.valor)) throw new Error('Este gasto ya tiene todo el dinero reservado. Libera la reserva en Pagos del hogar para cambiar el valor.');
       return true;
     };
     if (plantilla?.tipo === 'unico') {
@@ -237,7 +237,7 @@ export async function render(el) {
   })));
 
   const eliminar = async (g, plantilla) => {
-    if ((reservado[g?.id] || 0) > 0) return toast('Este gasto tiene dinero reservado. Libéralo primero en Pagos.', 'error');
+    if ((reservado[g?.id] || 0) > 0) return toast('Este gasto tiene dinero reservado. Libéralo primero en Pagos del hogar.', 'error');
     if (!(await confirmar('¿Eliminar este gasto?', `Se quitará "${(plantilla || g).nombre}". Los pagos que ya hiciste se conservan en el historial.`, 'Sí, eliminar'))) return;
     try {
       if (g && g.estado !== 'pagado') await ok(db().from('gastos_mes').delete().eq('id', g.id));

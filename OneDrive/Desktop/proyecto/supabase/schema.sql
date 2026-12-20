@@ -387,6 +387,7 @@ create policy reportes_crear on reportes for insert with check (puede_cartera(ca
 grant select on all tables in schema public to authenticated;
 grant execute on all functions in schema public to authenticated;
 grant insert on movimientos, ingresos, protegido_aportes, gastos, gastos_mes, reportes to authenticated;
+grant update, delete on movimientos to authenticated;
 grant update, delete on gastos to authenticated;
 grant delete on gastos_mes to authenticated;
 
