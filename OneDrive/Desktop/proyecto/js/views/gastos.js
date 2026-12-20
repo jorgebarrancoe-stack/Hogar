@@ -2,7 +2,7 @@
 import { ctx } from '../estado.js';
 import { cargar, ok } from '../data.js';
 import { db, cop, esc, msgError } from '../api.js';
-import { hoyISO, inicioMes, repartir, fechaLarga, nombreMes, cuotaSugerida, quincenasRestantes } from '../calc.js';
+import { hoyISO, inicioMes, repartir, fechaLarga, nombreMes, cuotaSugerida, quincenasRestantes, fechaLimiteQuincenas } from '../calc.js';
 import { campoDinero, activarDinero, leerCOP, conBoton, mensaje, toast, confirmar, barra, insignia, opcionesCategoria } from '../ui.js';
 
 const DISTRIBUCIONES = [['50', '50% y 50%'], ['100', 'Todo en la 1.ª'], ['0', 'Todo en la 2.ª'], ['x', 'Personalizado']];
@@ -46,7 +46,7 @@ export async function render(el) {
   };
 
   el.innerHTML = `
-    <div class="titulo"><div><h1>Obligaciones del hogar</h1><p class="suave">Cada obligación se reparte solo entre las dos quincenas. Así sabes cuánto apartar en cada una.</p></div>
+    <div class="titulo"><div><h1>Obligaciones del hogar</h1><p class="suave">Los gastos mensuales se reparten entre dos quincenas. Los pagos únicos pueden planearse en varias.</p></div>
       <button class="btn" id="nuevo">Agregar gasto</button></div>
 
     <div id="formulario"></div>
@@ -82,7 +82,7 @@ export async function render(el) {
     const edit = Boolean(plantilla || snapshot);
     const base = plantilla || {
       nombre: snapshot?.nombre || '', categoria: snapshot?.categoria || 'Vivienda', tipo: snapshot ? 'unico' : 'recurrente',
-      valor: snapshot?.valor || '', fecha_limite: snapshot?.fecha_limite || '', pct_q1: 50, descripcion: snapshot?.descripcion || '',
+      valor: snapshot?.valor || '', fecha_limite: snapshot?.fecha_limite || '', quincenas: snapshot?.quincenas || 2, pct_q1: 50, descripcion: snapshot?.descripcion || '',
     };
     let tipo = base.tipo || 'recurrente';
     const pctInicial = Number(base.pct_q1 ?? 50);
@@ -101,10 +101,12 @@ export async function render(el) {
           <button type="button" data-t="recurrente" aria-pressed="${tipo === 'recurrente'}">Se repite cada mes</button>
           <button type="button" data-t="unico" aria-pressed="${tipo === 'unico'}">Pago único o extraordinario</button></div>`}
         <div id="campo-fecha"></div>
-        <label>¿Cómo se reparte entre las quincenas?</label>
-        <div class="opciones" id="dist">${DISTRIBUCIONES.map(([v, t]) => `<button type="button" data-d="${v}" aria-pressed="${modo === v}">${t}</button>`).join('')}</div>
-        <div id="campo-pct" ${modo === 'x' ? '' : 'hidden'}><label for="pct">Porcentaje para la 1.ª quincena (0 a 100)</label>
-          <input id="pct" type="number" min="0" max="100" step="1" value="${pctInicial}"></div>
+        <div id="reparto" ${tipo === 'unico' ? 'hidden' : ''}>
+          <label>¿Cómo se reparte entre las quincenas?</label>
+          <div class="opciones" id="dist">${DISTRIBUCIONES.map(([v, t]) => `<button type="button" data-d="${v}" aria-pressed="${modo === v}">${t}</button>`).join('')}</div>
+          <div id="campo-pct" ${modo === 'x' ? '' : 'hidden'}><label for="pct">Porcentaje para la 1.ª quincena (0 a 100)</label>
+            <input id="pct" type="number" min="0" max="100" step="1" value="${pctInicial}"></div>
+        </div>
         <p class="ayuda" id="vista-previa"></p>
         <label for="desc">Nota (opcional)</label>
         <input id="desc" maxlength="120" value="${esc(base.descripcion || '')}">
@@ -116,21 +118,31 @@ export async function render(el) {
     const pintarFecha = () => {
       cont.querySelector('#campo-fecha').innerHTML = tipo === 'recurrente'
         ? `<label for="dia">Día del mes en que vence</label><input id="dia" type="number" min="1" max="31" value="${base.dia_limite || ''}" required>`
-        : `<label for="fecha">Fecha límite de pago</label><input id="fecha" type="date" value="${base.fecha_limite || ''}" required>
-           <p class="ayuda">La app calcula cuánto apartar cada quincena hasta esa fecha.</p>`;
+        : `<label for="quincenas">¿En cuántas quincenas lo vas a pagar?</label><input id="quincenas" type="number" min="1" max="24" step="1" value="${base.quincenas || 2}" required>
+           <p class="ayuda" id="fecha-calculada"></p>`;
       const etq = cont.querySelector('label[for="valor"]'); if (etq) etq.textContent = tipo === 'unico' ? 'Valor total' : 'Valor mensual';
     };
-    const pctActual = () => (modo === 'x' ? Math.min(100, Math.max(0, Number(cont.querySelector('#pct').value) || 0)) : Number(modo));
+    const pctActual = () => (modo === 'x' ? Math.min(100, Math.max(0, Number(cont.querySelector('#pct')?.value) || 0)) : Number(modo));
+    const fechaLimiteActual = () => tipo === 'unico'
+      ? fechaLimiteQuincenas(hoy, Number(cont.querySelector('#quincenas')?.value) || 1)
+      : null;
     const preview = () => {
       const v = leerCOP(cont.querySelector('#valor').value);
       const r = repartir(v, pctActual());
-      cont.querySelector('#vista-previa').textContent = v ? `1.ª quincena ${cop(r.q1)} · 2.ª quincena ${cop(r.q2)} · suman ${cop(r.q1 + r.q2)}` : '';
+      const fecha = fechaLimiteActual();
+      cont.querySelector('#vista-previa').textContent = tipo === 'unico'
+        ? (v ? `${cop(v)} en ${cont.querySelector('#quincenas').value} quincenas · ${cop(cuotaSugerida(v, 0, hoy, fecha))} por quincena` : '')
+        : (v ? `1.ª quincena ${cop(r.q1)} · 2.ª quincena ${cop(r.q2)} · suman ${cop(r.q1 + r.q2)}` : '');
+      const fechaTexto = cont.querySelector('#fecha-calculada');
+      if (fechaTexto) fechaTexto.textContent = `Fecha final estimada: ${fechaLarga(fecha)}.`;
     };
     pintarFecha(); preview();
     cont.querySelector('#valor').addEventListener('input', preview);
-    cont.querySelector('#pct').addEventListener('input', preview);
+    cont.querySelector('#pct')?.addEventListener('input', preview);
+    cont.querySelector('#quincenas')?.addEventListener('input', preview);
     cont.querySelectorAll('#tipos button').forEach((b) => b.addEventListener('click', () => {
-      tipo = b.dataset.t; cont.querySelectorAll('#tipos button').forEach((x) => x.setAttribute('aria-pressed', x === b)); pintarFecha();
+      tipo = b.dataset.t; cont.querySelectorAll('#tipos button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      cont.querySelector('#reparto').hidden = tipo === 'unico'; pintarFecha(); preview();
     }));
     cont.querySelectorAll('#dist button').forEach((b) => b.addEventListener('click', () => {
       modo = b.dataset.d; cont.querySelectorAll('#dist button').forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -153,8 +165,9 @@ export async function render(el) {
         if (dia < 1 || dia > 31) return mensaje(mf, 'El día debe estar entre 1 y 31.');
         campos.dia_limite = dia; campos.fecha_limite = null;
       } else {
-        campos.fecha_limite = cont.querySelector('#fecha').value; campos.dia_limite = null;
-        if (!campos.fecha_limite) return mensaje(mf, 'Elige la fecha límite de pago.');
+        campos.quincenas = Number(cont.querySelector('#quincenas').value);
+        if (!Number.isInteger(campos.quincenas) || campos.quincenas < 1 || campos.quincenas > 24) return mensaje(mf, 'Elige entre 1 y 24 quincenas.');
+        campos.fecha_limite = fechaLimiteQuincenas(hoy, campos.quincenas); campos.dia_limite = null;
       }
       conBoton(e.submitter, async () => {
         try {

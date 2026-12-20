@@ -14,6 +14,17 @@ export const finMes = (iso) => { const d = deISO(iso); return aISO(new Date(d.ge
 // First fortnight: days 1-15. Second: day 16 to the end of the month.
 export const quincenaDe = (iso) => (Number(iso.slice(8, 10)) <= 15 ? 1 : 2);
 
+// Returns the end date after n fortnights, counting the current one.
+export function fechaLimiteQuincenas(hoy, n) {
+  const d = deISO(hoy);
+  const indice = (d.getFullYear() * 12 + d.getMonth()) * 2 + quincenaDe(hoy) - 1 + Number(n) - 1;
+  const q = indice % 2;
+  const mes = Math.floor(indice / 2);
+  const anio = Math.floor(mes / 12);
+  const mesDelAnio = mes % 12;
+  return aISO(q === 0 ? new Date(anio, mesDelAnio, 15) : new Date(anio, mesDelAnio + 1, 0));
+}
+
 // Splits an amount between the two fortnights. The leftover peso goes to the second one,
 // exactly like repartir() in the database, so both sides always agree.
 export function repartir(valor, pctQ1) {

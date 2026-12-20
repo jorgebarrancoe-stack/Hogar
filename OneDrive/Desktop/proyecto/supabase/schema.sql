@@ -84,6 +84,7 @@ create table gastos (
   dia_limite smallint check (dia_limite between 1 and 31),
   fecha_limite date,
   pct_q1 smallint not null default 50 check (pct_q1 between 0 and 100),
+  quincenas smallint check (quincenas is null or quincenas between 1 and 24),
   descripcion text,
   activo boolean not null default true,
   creado_por uuid not null default auth.uid(),
