@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plata de la casa</title>
+  <meta name="theme-color" content="#0f2a35">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="app"><p class="cargando">Cargando…</p></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="/js/app.js"></script>
+  <script>
+    // If the app has not started after a few seconds, explain the usual causes instead of staying on "Cargando…".
+    setTimeout(function () {
+      var app = document.getElementById('app');
+      if (app && app.querySelector('.cargando')) {
+        var abierto = location.protocol === 'file:';
+        app.innerHTML = '<div class="centro"><div class="panel"><h1>La aplicación no arrancó</h1>' +
+          (abierto
+            ? '<p>Abriste el archivo con doble clic y así no funciona. Debe abrirse desde su dirección de Vercel, o con el comando <strong>npx vercel dev</strong> desde la carpeta del proyecto.</p>'
+            : '<p>Revisa que tengas internet y vuelve a cargar la página. Si sigue igual, abre la consola del navegador (tecla F12) y envía el mensaje rojo que aparezca.</p>') +
+          '</div></div>';
+      }
+    }, 8000);
+  </script>
+</body>
+</html>
