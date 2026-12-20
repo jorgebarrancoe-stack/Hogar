@@ -13,7 +13,7 @@ export async function render(el) {
   const lista = [...aportes].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado_en.localeCompare(a.creado_en));
 
   el.innerHTML = `
-    <div class="titulo"><div><h1>Dinero protegido</h1><p class="suave">Este dinero está guardado aparte. No cuenta como disponible y la app nunca lo usa para pagar gastos.</p></div></div>
+    <div class="titulo"><div><h1>Dinero protegido</h1><p class="suave">Este dinero se descuenta de la cartera principal y queda guardado aparte. La app nunca lo usa para pagar gastos.</p></div></div>
 
     <section class="protegido-panel">
       <div><p>Total protegido</p><div class="cifra">${cop(total)}</div></div>

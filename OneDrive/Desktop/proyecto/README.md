@@ -18,7 +18,7 @@ A simple web app to manage a household's money: a shared household wallet, priva
 - Money is stored as integer COP. A monthly expense is split into two fortnights that always add up exactly (any leftover peso goes to the second fortnight).
 - Wallet balances are derived from an append-only `movimientos` ledger. Reserved money is tracked separately from paid money.
 - A trigger blocks payments that would make the available balance negative, and a unique index prevents paying the same expense twice.
-- Protected money lives in its own table and is never part of the wallet balance.
+- Protected money lives in its own table and is deducted from the wallet balance through a linked ledger adjustment.
 - Monthly expense snapshots (`gastos_mes`) keep history intact when templates change later.
 - Wallets: one shared household wallet and one private personal wallet per member (RLS keeps personal wallets private).
 

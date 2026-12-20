@@ -24,7 +24,7 @@ export function htmlBalance(b) {
       ${fila('Saldo al final', cop(b.saldoFinal), 'total')}
       ${fila('Ingresos menos gastos', `<span style="${b.diferencia < 0 ? 'color:var(--alerta)' : ''}">${cop(b.diferencia)}</span>`)}
     </section>
-    <section class="protegido-panel"><div><p>Dinero protegido (aparte, no entra en este balance)</p><div class="cifra">${cop(b.protegido)}</div></div></section>
+    <section class="protegido-panel"><div><p>Dinero protegido (descontado de la cartera)</p><div class="cifra">${cop(b.protegido)}</div></div></section>
 
     <section class="panel"><h2>¿En qué se fue la plata?</h2>
       ${hayGastos ? `<div class="grafico"><canvas id="g-torta" aria-label="Gastos por categoría"></canvas></div>

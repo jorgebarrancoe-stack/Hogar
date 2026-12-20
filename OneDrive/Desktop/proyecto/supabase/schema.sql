@@ -57,7 +57,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- Protected money (never mixed with the wallet ledger)
+-- Protected money is tracked separately and deducted from the wallet ledger
 -- ---------------------------------------------------------------------------
 create table protegido_aportes (
   id uuid primary key default gen_random_uuid(),
@@ -148,6 +148,7 @@ create table movimientos (
   descripcion text,
   gasto_mes_id uuid references gastos_mes (id) on delete set null,
   ingreso_id uuid unique references ingresos (id) on delete set null,
+  protegido_aporte_id uuid unique references protegido_aportes (id) on delete restrict,
   creado_por uuid not null default auth.uid(),
   creado_en timestamptz not null default now(),
   check ((tipo = 'ajuste' and valor <> 0) or (tipo <> 'ajuste' and valor > 0))
@@ -252,6 +253,21 @@ begin
 end $$;
 create trigger trg_validar_movimiento before insert on movimientos
 for each row execute function validar_movimiento();
+
+-- Protected money is moved out of the main wallet while remaining separately tracked.
+create function aporte_protegido_a_movimiento() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into movimientos (cartera_id, tipo, concepto, valor, fecha, quincena, descripcion, protegido_aporte_id, creado_por)
+  values (
+    new.cartera_id, 'ajuste', 'Dinero protegido', -new.valor, new.fecha,
+    case when extract(day from new.fecha) <= 15 then 1 else 2 end,
+    new.descripcion, new.id, new.creado_por
+  );
+  return new;
+end $$;
+create trigger trg_aporte_protegido_movimiento after insert on protegido_aportes
+for each row execute function aporte_protegido_a_movimiento();
 
 -- Keeps the expense state in sync and releases the reservation when it is paid.
 create function actualizar_estado_gasto() returns trigger
