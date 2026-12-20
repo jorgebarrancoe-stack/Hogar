@@ -27,7 +27,9 @@ export async function render(el) {
     const res = reservado[g.id] || 0;
     const falta = Number(g.valor) - res;
     const vencido = g.fecha_limite && deISO(g.fecha_limite) < deISO(hoy);
-    const sugerida = g.extraordinario && g.fecha_limite ? cuotaSugerida(Number(g.valor), res, hoy, g.fecha_limite) : falta;
+    const sugerida = g.extraordinario && g.fecha_limite
+      ? cuotaSugerida(Number(g.valor), res, hoy, g.fecha_limite)
+      : Math.ceil(falta / 2);
     return `<li class="gasto" data-id="${g.id}">
       <div class="fila"><span><strong>${esc(g.nombre)}</strong><span class="sub">${esc(g.categoria)}${g.fecha_limite ? ` · hasta el ${fechaLarga(g.fecha_limite)}` : ''}${vencido ? ' · ya venció' : ''}</span></span>
         <span class="valor">${cop(g.valor)}</span></div>
