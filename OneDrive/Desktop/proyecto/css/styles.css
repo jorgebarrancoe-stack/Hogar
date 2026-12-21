@@ -222,3 +222,24 @@ nav.menu .largo { display: none; }
   nav.menu .largo { display: inline; }
   nav.menu .corto { display: none; }
 }
+@media (max-width: 959px) {
+  main { padding: .75rem .75rem 1.5rem; }
+  .superior select { min-height: 2.3rem; font-size: .85rem; }
+  .cabecera-inicio { gap: .6rem; margin-bottom: .6rem; }
+  .hero { padding: .9rem 1.1rem; }
+  .hero .gran { margin: 0 0 .5rem; }
+  .hero .reparto { height: .5rem; }
+  .hero .leyenda { justify-content: space-between; gap: .2rem .8rem; margin-top: .5rem; font-size: .75rem; }
+  .protegido-panel { flex-direction: row; flex-wrap: nowrap; align-items: center; padding: .6rem 1.1rem; }
+  .protegido-panel p { font-size: .8rem; }
+  .protegido-panel .cifra { font-size: 1.25rem; }
+  .protegido-panel .btn { min-height: 2.4rem; padding: .2rem .8rem; font-size: .85rem; }
+  .rapidas { grid-template-columns: 1.5fr 1fr 1fr; margin-bottom: .75rem; }
+  .rapidas .btn:first-child { grid-column: auto; }
+  .rapidas .btn { min-height: 3rem; padding: .3rem; font-size: .8rem; white-space: nowrap; }
+  .panel, .quincena { padding: .8rem 1rem; }
+  .quincenas, .dos-paneles { gap: .75rem; }
+}
+.carteras { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: #ffffff1a; }
+.carteras button { min-height: 2.2rem; padding: 0 .85rem; border: 0; border-radius: 999px; background: transparent; color: #d7e4e8; font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.carteras button[aria-pressed="true"] { background: #fff; color: #0f2a35; }

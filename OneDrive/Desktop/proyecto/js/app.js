@@ -114,7 +114,7 @@ function dibujarShell() {
   const admin = ctx.perfil.rol === 'admin';
   const items = MENU.filter((i) => !i.admin || admin);
   const selector = ctx.carteras.length > 1
-    ? `<select id="cartera" aria-label="Cartera">${ctx.carteras.map((c) => `<option value="${c.id}" ${c.id === ctx.cartera.id ? 'selected' : ''}>${esc(c.tipo === 'hogar' ? 'Cartera del hogar' : 'Mi cartera')}</option>`).join('')}</select>`
+    ? `<div class="carteras" role="group" aria-label="Cartera">${ctx.carteras.map((c) => `<button type="button" data-cartera="${c.id}" aria-pressed="${c.id === ctx.cartera.id}">${c.tipo === 'hogar' ? 'Hogar' : 'Mi cartera'}</button>`).join('')}</div>`
     : `<span>${esc(ctx.perfil.nombre)}</span>`;
   app.innerHTML = `
     <div class="shell">
@@ -128,12 +128,13 @@ function dibujarShell() {
       <main id="contenido" tabindex="-1"></main>
     </div>`;
   document.getElementById('salir').addEventListener('click', salir);
-  document.getElementById('cartera')?.addEventListener('change', async (e) => {
-    ctx.cartera = ctx.carteras.find((c) => c.id === e.target.value);
-    try { localStorage.setItem('cartera', ctx.cartera.id); } catch { /* storage may be blocked */ }
+  document.querySelectorAll('[data-cartera]').forEach((b) => b.addEventListener('click', async () => {
+    ctx.cartera = ctx.carteras.find((c) => c.id === b.dataset.cartera);
+    document.querySelectorAll('[data-cartera]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    try { localStorage.setItem('cartera', ctx.cartera.id); } catch { /* sin almacenamiento */ }
     await prepararCartera();
     await ruta();
-  });
+  }));
 }
 
 async function salir() {
