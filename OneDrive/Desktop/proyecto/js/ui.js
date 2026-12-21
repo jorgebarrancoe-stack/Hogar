@@ -63,6 +63,7 @@ export const insignia = (estado) => {
 // Line icons (24px grid)
 const ICONOS = {
   inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  'gastos-dia': '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
   ingresos: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
   gastos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   pagos: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',

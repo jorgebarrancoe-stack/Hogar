@@ -26,7 +26,7 @@ export function htmlBalance(b) {
     </section>
     <section class="protegido-panel"><div><p>Dinero protegido (descontado de la cartera)</p><div class="cifra">${cop(b.protegido)}</div></div></section>
 
-    <section class="panel"><h2>¿En qué se fue la plata?</h2>
+    <section class="panel"><h2>¿En qué se fue el dinero?</h2>
       ${hayGastos ? `<div class="grafico"><canvas id="g-torta" aria-label="Gastos por categoría"></canvas></div>
         <p class="ayuda">Toca una parte del gráfico para ver el detalle de esa categoría.</p><div id="detalle-torta"></div>`
         : '<p class="vacio">No hay gastos pagados en este período.</p>'}

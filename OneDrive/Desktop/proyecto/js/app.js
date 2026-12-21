@@ -26,7 +26,7 @@ window.addEventListener('online', () => toast('Volvió el internet'));
 function vistaLogin(aviso = '') {
   app.innerHTML = `
     <div class="centro"><div class="panel">
-      <h1>Plata de la casa</h1>
+      <h1>Manejo de dinero</h1>
       <p class="suave">Escribe tu usuario y tu contraseña para entrar.</p>
       <form id="f">
         <label for="u">Usuario</label>
@@ -86,14 +86,14 @@ function vistaCambioClave() {
 // ---------------------------------------------------------------- Shell and router
 const MENU = [
   { r: 'inicio', t: 'Inicio', movil: true },
+  { r: 'gastos-dia', t: 'Gastos del día', movil: true, grupo: 'Día a día' },
   { r: 'ingresos', t: 'Ingresos', movil: true },
   { r: 'pagos', t: 'Pagos del hogar', movil: true },
-  { r: 'gastos-dia', t: 'Gastos del día', movil: true },
   { r: 'protegido', t: 'Dinero protegido' },
-  { r: 'balances', t: 'Balances e historial', movil: true },
+  { r: 'balances', t: 'Balances', movil: true, grupo: 'Consultar' },
   { r: 'reportes', t: 'Reportes' },
   { r: 'historial', t: 'Historial' },
-  { r: 'usuarios', t: 'Usuarios', admin: true },
+  { r: 'usuarios', t: 'Usuarios', admin: true, grupo: 'Administración' },
 ];
 const VISTAS = {
   inicio: () => import('./views/inicio.js'),
@@ -108,6 +108,8 @@ const VISTAS = {
   usuarios: () => import('./views/usuarios.js'),
 };
 
+const CORTO = { pagos: 'Pagos', 'gastos-dia': 'Gastos', balances: 'Balances' };
+
 function dibujarShell() {
   const admin = ctx.perfil.rol === 'admin';
   const items = MENU.filter((i) => !i.admin || admin);
@@ -116,9 +118,9 @@ function dibujarShell() {
     : `<span>${esc(ctx.perfil.nombre)}</span>`;
   app.innerHTML = `
     <div class="shell">
-      <header class="superior"><span class="marca">${esc(ctx.perfil.hogares?.nombre || 'Plata de la casa')}</span>${selector}</header>
+      <header class="superior"><span class="marca">${esc(ctx.perfil.hogares?.nombre || 'Manejo de dinero')}</span>${selector}</header>
       <nav class="menu" aria-label="Menú principal">
-        ${items.map((i) => `<a href="#/${i.r}" data-r="${i.r}" class="${i.movil ? '' : 'solo-escritorio'}">${icono(i.r)}${i.t}</a>`).join('')}
+        ${items.map((i) => `${i.grupo ? `<span class="grupo solo-escritorio">${i.grupo}</span>` : ''}<a href="#/${i.r}" data-r="${i.r}" class="${i.movil ? '' : 'solo-escritorio'}">${icono(i.r)}<span class="largo">${i.t}</span><span class="corto">${CORTO[i.r] || i.t}</span></a>`).join('')}
         <a href="#/mas" data-r="mas" class="solo-movil">${icono('mas')}Más</a>
         <span class="separador solo-escritorio"></span>
         <button id="salir" class="solo-escritorio">${icono('salir')}Salir</button>

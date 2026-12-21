@@ -27,17 +27,12 @@ export async function render(el) {
 
   const resumenQ = (n) => {
     const delMes = movs.filter(enMes);
-    const reservado = suma(delMes.filter((m) => m.tipo === 'reserva' && m.quincena === n), (m) => m.valor)
-      - suma(delMes.filter((m) => m.tipo === 'liberacion' && m.quincena === n), (m) => m.valor);
     const ingresos = suma(delMes.filter((m) => m.tipo === 'ingreso' && m.quincena === n), (m) => m.valor);
     const programados = suma(gm, (g) => g[`valor_q${n}`]);
-    return {
-      ingresos, programados, reservado,
-       pagosHogar: suma(delMes.filter((m) => m.tipo === 'pago' && quincenaDe(m.fecha) === n), (m) => m.valor),
-       gastosDia: suma(delMes.filter((m) => m.tipo === 'gasto_extra' && quincenaDe(m.fecha) === n), (m) => m.valor),
-       sobra: ingresos - programados - suma(delMes.filter((m) => salidas(m) && quincenaDe(m.fecha) === n
-        && !gm.some((g) => g.id === m.gasto_mes_id)), (m) => m.valor),
-    };
+    // Lo que salió y no estaba programado este mes (así no se resta dos veces).
+    const otros = suma(delMes.filter((m) => salidas(m) && quincenaDe(m.fecha) === n
+      && !gm.some((g) => g.id === m.gasto_mes_id)), (m) => m.valor);
+    return { ingresos, programados, otros, sobra: ingresos - programados - otros };
   };
 
   const libre = saldo.saldo > 0 ? Math.max(0, (disponible / saldo.saldo) * 100) : 0;
@@ -49,33 +44,38 @@ export async function render(el) {
   const urgentes = gastosMes.filter((g) => g.estado !== 'pagado' && g.fecha_limite && g.fecha_limite <= limiteAviso);
   const vencidos = urgentes.filter((g) => g.fecha_limite < hoy).length;
   const aviso = urgentes.length ? `<a class="aviso ${vencidos ? 'vencido' : ''}" href="#/pagos">
-    <strong>${vencidos ? `Pagos vencidos: ${vencidos}` : `Pagos que vencen pronto: ${urgentes.length}`}</strong>
-    <span>${urgentes.length} por revisar · ${cop(suma(urgentes, (g) => g.valor))} →</span></a>` : '';
+    <strong>${urgentes.length === 1 ? 'Tienes 1 pago por atender' : `Tienes ${urgentes.length} pagos por atender`}: ${cop(suma(urgentes, (g) => g.valor))}</strong>
+    <span>${vencidos ? `Vencidos: ${vencidos}. ` : ''}Ver pagos →</span></a>` : '';
+
+  const fila = (t, v) => `<div class="fila"><span class="etiqueta">${t}</span><span class="valor">${cop(v)}</span></div>`;
 
   const tarjetaQ = (n) => {
     const r = resumenQ(n);
     const actual = quincenaDe(hoy) === n;
+    const falta = r.sobra < 0;
     return `<section class="quincena ${actual ? 'actual' : ''}" aria-label="${n === 1 ? 'Primera' : 'Segunda'} quincena">
-      <header><h2>${n === 1 ? '1.ª quincena' : '2.ª quincena'}</h2><span class="suave">${n === 1 ? 'del 1 al 15' : 'del 16 al fin de mes'}${actual ? ' · estamos aquí' : ''}</span></header>
-      <div class="fila"><span class="etiqueta">Ingresos</span><span class="valor">${cop(r.ingresos)}</span></div>
-       <div class="fila"><span class="etiqueta">Pagos del hogar</span><span class="valor">${cop(r.pagosHogar)}</span></div>
-       <div class="fila"><span class="etiqueta">Gastos del día</span><span class="valor">${cop(r.gastosDia)}</span></div>
-      <div class="fila"><span class="etiqueta">Dinero reservado</span><span class="valor">${cop(r.reservado)}</span></div>
-       <div class="fila"><span class="etiqueta">Total de salidas</span><span class="valor">${cop(r.pagosHogar + r.gastosDia)}</span></div>
-      <div class="fila total"><span>Te sobra después de pagar</span><span class="valor" style="${r.sobra < 0 ? 'color:var(--alerta)' : ''}">${cop(r.sobra)}</span></div>
+      <header><h2>${n === 1 ? '1.ª' : '2.ª'} quincena</h2><span class="suave">${actual ? 'Actual' : n === 1 ? 'del 1 al 15' : 'del 16 al fin de mes'}</span></header>
+      ${fila('Ingresos', r.ingresos)}${fila('Pagos programados', r.programados)}${fila('Otros gastos', r.otros)}
+      <div class="fila total"><span>${falta ? 'Falta por cubrir' : 'Te queda libre'}</span><span class="valor" style="${falta ? 'color:var(--alerta)' : ''}">${cop(Math.abs(r.sobra))}</span></div>
     </section>`;
   };
 
   el.innerHTML = `
     <h1 class="solo-lectores">Inicio</h1>
-    <section class="hero" aria-label="Dinero disponible">
-      <p class="quien">${esc(ctx.cartera.tipo === 'hogar' ? 'Cartera del hogar' : 'Mi cartera')} · puedes gastar</p>
-      <div class="gran cifra">${cop(disponible)}</div>
-      <div class="reparto" role="img" aria-label="Disponible ${cop(disponible)}, apartado para pagos ${cop(saldo.reservado)}">
-        <span class="libre" style="width:${libre}%"></span><span class="apartado" style="width:${apartado}%"></span>
-      </div>
-      <div class="leyenda"><span><i></i>Disponible ${cop(disponible)}</span><span><i class="sol"></i>Apartado para pagos ${cop(saldo.reservado)}</span><span>En la cartera ${cop(saldo.saldo)}</span></div>
-    </section>
+    <div class="cabecera-inicio">
+      <section class="hero" aria-label="Dinero disponible">
+        <p class="quien">${esc(ctx.cartera.tipo === 'hogar' ? 'Cartera del hogar' : 'Mi cartera')} · puedes gastar</p>
+        <div class="gran cifra">${cop(disponible)}</div>
+        <div class="reparto" role="img" aria-label="Disponible ${cop(disponible)}, apartado ${cop(saldo.reservado)}">
+          <span class="libre" style="width:${libre}%"></span><span class="apartado" style="width:${apartado}%"></span>
+        </div>
+        <div class="leyenda"><span><i class="sol"></i>Apartado para pagos ${cop(saldo.reservado)}</span><span>En la cartera ${cop(saldo.saldo)}</span></div>
+      </section>
+      <section class="protegido-panel" aria-label="Dinero protegido">
+        <div><p>Dinero protegido</p><div class="cifra">${cop(protegido)}</div></div>
+        <a class="btn sec" href="#/protegido">Ver detalle</a>
+      </section>
+    </div>
 
     <nav class="rapidas" aria-label="Acciones rápidas">
       <a class="btn" href="#/gastos-dia">− Anotar gasto</a>
@@ -84,27 +84,18 @@ export async function render(el) {
     </nav>
     ${aviso}
 
-    <section class="protegido-panel" aria-label="Dinero protegido">
-      <div><p>Dinero protegido · no se toca para gastos</p><div class="cifra">${cop(protegido)}</div></div>
-      <a class="btn sec" style="color:#fff;border-color:#ffffff88" href="#/protegido">Ver detalle</a>
-    </section>
-
     ${vacia ? `<section class="panel"><h2>Para empezar</h2>
-      <p>Primero anota el dinero que hay hoy en la cartera, luego tus gastos del mes. La app los reparte sola entre las dos quincenas.</p>
-       <div class="acciones"><a class="btn" href="#/ingresos">Registrar dinero</a><a class="btn sec" href="#/pagos">Agregar obligaciones</a></div></section>` : ''}
+      <p>Anota el dinero que hay hoy en la cartera y luego tus gastos del mes.</p>
+      <div class="acciones"><a class="btn" href="#/ingresos">Registrar dinero</a><a class="btn sec" href="#/pagos">Agregar obligaciones</a></div></section>` : ''}
 
-    <section class="panel" aria-label="Resumen de ${nombreMes(Number(mes.slice(5, 7)) - 1)}">
-      <h2>Este mes</h2>
-      <div class="fila"><span class="etiqueta">Ingresos</span><span class="valor">${cop(ingresosMes)}</span></div>
-       <div class="fila"><span class="etiqueta">Pagos del hogar</span><span class="valor">${cop(pagosHogarMes)}</span></div>
-       <div class="fila"><span class="etiqueta">Gastos del día</span><span class="valor">${cop(gastosDiaMes)}</span></div>
-       <div class="fila"><span class="etiqueta">Total de dinero gastado</span><span class="valor">${cop(totalSalidasMes)}</span></div>
-       <div class="fila"><span class="etiqueta">Pagos pendientes</span><span class="valor">${cop(porPagar)}</span></div>
-    </section>
+    <div class="dos-paneles">
+      <section class="panel"><h2>Este mes</h2>
+        ${fila('Ingresos', ingresosMes)}${fila('Pagos del hogar', pagosHogarMes)}${fila('Gastos del día', gastosDiaMes)}${fila('Total gastado', totalSalidasMes)}${fila('Pagos pendientes', porPagar)}
+      </section>
+      <section class="panel"><h2>Próximos pagos</h2>
+        ${proximos.length ? proximos.map((g) => `<div class="fila"><span>${esc(g.nombre)}<span class="sub">${fechaLarga(g.fecha_limite)}${deISO(g.fecha_limite) < deISO(hoy) ? ' · ya venció' : ''}</span></span><span class="valor">${cop(g.valor)} ${insignia(g.estado === 'reservado' ? 'Reservado' : 'Pendiente')}</span></div>`).join('') : '<p class="vacio">No tienes pagos pendientes.</p>'}
+      </section>
+    </div>
 
-    <div class="quincenas">${tarjetaQ(1)}${tarjetaQ(2)}</div>
-
-    ${proximos.length ? `<section class="panel"><h2>Próximos pagos</h2>
-      ${proximos.map((g) => `<div class="fila"><span>${esc(g.nombre)}<span class="sub">${fechaLarga(g.fecha_limite)}${deISO(g.fecha_limite) < deISO(hoy) ? ' · ya venció' : ''}</span></span><span class="valor">${cop(g.valor)} ${insignia(g.estado === 'reservado' ? 'Reservado' : 'Pendiente')}</span></div>`).join('')}
-       <div class="acciones"><a class="btn sec" href="#/pagos">Ir a pagos del hogar</a></div></section>` : ''}`;
+    <div class="quincenas">${tarjetaQ(1)}${tarjetaQ(2)}</div>`;
 }
