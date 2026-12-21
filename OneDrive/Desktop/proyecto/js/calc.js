@@ -119,7 +119,7 @@ export function calcBalance({ movs, gastosMes, aportes }, desde, hasta) {
     porQuincena: {
       q1: suma(pagos.filter((m) => quincenaDe(m.fecha) === 1)), q2: suma(pagos.filter((m) => quincenaDe(m.fecha) === 2)),
     },
-    protegido: suma((aportes || []).filter((a) => a.fecha <= hasta)),
+    protegido: suma((aportes || []).filter((a) => a.fecha <= hasta), (a) => a.tipo === 'retiro' ? -Number(a.valor) : Number(a.valor)),
     categorias, pendientes, detalle,
   };
 }

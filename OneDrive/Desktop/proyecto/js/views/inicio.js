@@ -18,7 +18,7 @@ export async function render(el) {
   const salidas = (m) => m.tipo === 'pago' || m.tipo === 'gasto_extra';
 
   const disponible = saldo.saldo - saldo.reservado;
-  const protegido = suma(aportes, (a) => a.valor);
+   const protegido = suma(aportes, (a) => a.tipo === 'retiro' ? -Number(a.valor) : Number(a.valor));
   const ingresosMes = suma(movs.filter((m) => enMes(m) && m.tipo === 'ingreso'), (m) => m.valor);
   const porPagar = suma(gm.filter((g) => g.estado !== 'pagado'), (g) => g.valor);
    const pagosHogarMes = suma(movs.filter((m) => enMes(m) && m.tipo === 'pago'), (m) => m.valor);

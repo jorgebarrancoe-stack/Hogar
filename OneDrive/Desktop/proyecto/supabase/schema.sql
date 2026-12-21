@@ -62,6 +62,7 @@ $$;
 create table protegido_aportes (
   id uuid primary key default gen_random_uuid(),
   cartera_id uuid not null references carteras (id) on delete cascade,
+  tipo text not null default 'aporte' check (tipo in ('aporte', 'retiro')),
   valor bigint not null check (valor > 0),
   fecha date not null default current_date,
   descripcion text,
@@ -258,16 +259,51 @@ for each row execute function validar_movimiento();
 create function aporte_protegido_a_movimiento() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into movimientos (cartera_id, tipo, concepto, valor, fecha, quincena, descripcion, protegido_aporte_id, creado_por)
-  values (
-    new.cartera_id, 'ajuste', 'Dinero protegido', -new.valor, new.fecha,
-    case when extract(day from new.fecha) <= 15 then 1 else 2 end,
-    new.descripcion, new.id, new.creado_por
-  );
+  if new.tipo = 'aporte' then
+    insert into movimientos (cartera_id, tipo, concepto, valor, fecha, quincena, descripcion, protegido_aporte_id, creado_por)
+    values (
+      new.cartera_id, 'ajuste', 'Dinero protegido', -new.valor, new.fecha,
+      case when extract(day from new.fecha) <= 15 then 1 else 2 end,
+      new.descripcion, new.id, new.creado_por
+    );
+  elsif (
+    select coalesce(sum(case when tipo = 'aporte' then valor else -valor end), 0)
+    from protegido_aportes where cartera_id = new.cartera_id
+  ) < 0 then
+    raise exception 'El retiro supera el dinero protegido disponible';
+  end if;
   return new;
 end $$;
 create trigger trg_aporte_protegido_movimiento after insert on protegido_aportes
 for each row execute function aporte_protegido_a_movimiento();
+
+create function actualizar_aporte_protegido() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_saldo bigint; v_reservado bigint;
+begin
+  if new.tipo = 'aporte' then
+    if new.valor > old.valor then
+      select saldo, reservado into v_saldo, v_reservado from v_saldos where cartera_id = new.cartera_id;
+      if new.valor - old.valor > v_saldo - v_reservado then
+        raise exception 'Dinero disponible insuficiente en la cartera para aumentar el aporte';
+      end if;
+    end if;
+    update movimientos
+    set valor = -new.valor, fecha = new.fecha,
+        quincena = case when extract(day from new.fecha) <= 15 then 1 else 2 end,
+        descripcion = new.descripcion
+    where protegido_aporte_id = new.id;
+  elsif (
+    select coalesce(sum(case when tipo = 'aporte' then valor else -valor end), 0)
+    from protegido_aportes
+    where cartera_id = new.cartera_id and id <> new.id
+  ) < new.valor then
+    raise exception 'El retiro supera el dinero protegido disponible';
+  end if;
+  return new;
+end $$;
+create trigger trg_actualizar_aporte_protegido after update of tipo, valor, fecha, descripcion on protegido_aportes
+for each row execute function actualizar_aporte_protegido();
 
 -- Keeps the expense state in sync and releases the reservation when it is paid.
 create function actualizar_estado_gasto() returns trigger
@@ -358,6 +394,8 @@ create policy carteras_ver on carteras for select using (puede_cartera(id));
 
 create policy protegido_ver on protegido_aportes for select using (puede_cartera(cartera_id));
 create policy protegido_crear on protegido_aportes for insert with check (puede_cartera(cartera_id) and creado_por = auth.uid());
+create policy protegido_editar on protegido_aportes for update using (puede_cartera(cartera_id))
+  with check (puede_cartera(cartera_id));
 
 create policy gastos_todo on gastos for all using (puede_cartera(cartera_id))
   with check (puede_cartera(cartera_id) and creado_por = auth.uid());
@@ -387,6 +425,7 @@ create policy reportes_crear on reportes for insert with check (puede_cartera(ca
 grant select on all tables in schema public to authenticated;
 grant execute on all functions in schema public to authenticated;
 grant insert on movimientos, ingresos, protegido_aportes, gastos, gastos_mes, reportes to authenticated;
+grant update on protegido_aportes to authenticated;
 grant update, delete on movimientos to authenticated;
 grant update, delete on gastos to authenticated;
 grant delete on gastos_mes to authenticated;
@@ -398,7 +437,7 @@ revoke update on gastos_mes from authenticated;
 grant update (nombre, categoria, valor, valor_q1, valor_q2, fecha_limite, descripcion) on gastos_mes to authenticated;
 revoke all on hogares, carteras from authenticated;
 grant select on hogares, carteras to authenticated;
-revoke update, delete on movimientos, ingresos, protegido_aportes, reportes from authenticated;
+revoke update, delete on movimientos, ingresos, reportes from authenticated;
 grant update, delete on movimientos to authenticated;
 revoke all on all tables in schema public from anon;
 grant select on v_saldos to authenticated;
