@@ -38,6 +38,15 @@ export async function render(el) {
 
   activarDinero(el);
   const mx = el.querySelector('#mx');
+  const xv = el.querySelector('#xv');
+  const queda = document.createElement('p');
+  queda.className = 'ayuda';
+  queda.setAttribute('aria-live', 'polite');
+  xv.after(queda);
+  xv.addEventListener('input', () => {
+    const v = leerCOP(xv.value);
+    queda.textContent = !v ? '' : v > libre ? `Te faltan ${cop(v - libre)}` : `Te quedarán ${cop(libre - v)}`;
+  });
   el.querySelector('#fx').addEventListener('submit', (e) => {
     e.preventDefault();
     const valor = leerCOP(el.querySelector('#xv').value);

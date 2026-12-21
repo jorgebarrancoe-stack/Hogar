@@ -2,7 +2,7 @@
 import { ctx } from '../estado.js';
 import { cargar } from '../data.js';
 import { cop, esc } from '../api.js';
-import { hoyISO, inicioMes, quincenaDe, deISO, fechaLarga, nombreMes } from '../calc.js';
+import { hoyISO, inicioMes, quincenaDe, deISO, fechaLarga, nombreMes, sumarDias } from '../calc.js';
 import { insignia } from '../ui.js';
 
 const suma = (arr, f) => arr.reduce((t, x) => t + Number(f(x)), 0);
@@ -35,7 +35,8 @@ export async function render(el) {
       ingresos, programados, reservado,
        pagosHogar: suma(delMes.filter((m) => m.tipo === 'pago' && quincenaDe(m.fecha) === n), (m) => m.valor),
        gastosDia: suma(delMes.filter((m) => m.tipo === 'gasto_extra' && quincenaDe(m.fecha) === n), (m) => m.valor),
-       sobra: ingresos - programados - suma(delMes.filter((m) => salidas(m) && quincenaDe(m.fecha) === n), (m) => m.valor),
+       sobra: ingresos - programados - suma(delMes.filter((m) => salidas(m) && quincenaDe(m.fecha) === n
+        && !gm.some((g) => g.id === m.gasto_mes_id)), (m) => m.valor),
     };
   };
 
@@ -43,6 +44,13 @@ export async function render(el) {
   const apartado = saldo.saldo > 0 ? Math.min(100 - libre, (saldo.reservado / saldo.saldo) * 100) : 0;
   const vacia = !movs.length && !gastosMes.length && !aportes.length;
   const proximos = gastosMes.filter((g) => g.estado !== 'pagado' && g.fecha_limite).sort((a, b) => a.fecha_limite.localeCompare(b.fecha_limite)).slice(0, 5);
+
+  const limiteAviso = sumarDias(hoy, 5);
+  const urgentes = gastosMes.filter((g) => g.estado !== 'pagado' && g.fecha_limite && g.fecha_limite <= limiteAviso);
+  const vencidos = urgentes.filter((g) => g.fecha_limite < hoy).length;
+  const aviso = urgentes.length ? `<a class="aviso ${vencidos ? 'vencido' : ''}" href="#/pagos">
+    <strong>${vencidos ? `Pagos vencidos: ${vencidos}` : `Pagos que vencen pronto: ${urgentes.length}`}</strong>
+    <span>${urgentes.length} por revisar · ${cop(suma(urgentes, (g) => g.valor))} →</span></a>` : '';
 
   const tarjetaQ = (n) => {
     const r = resumenQ(n);
@@ -68,6 +76,13 @@ export async function render(el) {
       </div>
       <div class="leyenda"><span><i></i>Disponible ${cop(disponible)}</span><span><i class="sol"></i>Apartado para pagos ${cop(saldo.reservado)}</span><span>En la cartera ${cop(saldo.saldo)}</span></div>
     </section>
+
+    <nav class="rapidas" aria-label="Acciones rápidas">
+      <a class="btn" href="#/gastos-dia">− Anotar gasto</a>
+      <a class="btn sec" href="#/ingresos">+ Ingreso</a>
+      <a class="btn sec" href="#/pagos">Pagar</a>
+    </nav>
+    ${aviso}
 
     <section class="protegido-panel" aria-label="Dinero protegido">
       <div><p>Dinero protegido · no se toca para gastos</p><div class="cifra">${cop(protegido)}</div></div>

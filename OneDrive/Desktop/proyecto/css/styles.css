@@ -187,3 +187,9 @@ nav.menu .solo-escritorio { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { nav.menu, .superior, .acciones { display: none; } .shell { padding: 0; } }
+.rapidas { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: .5rem; margin-bottom: 1.25rem; }
+.rapidas .btn { padding: .5rem; text-align: center; font-size: .95rem; }
+.aviso { display: block; margin-bottom: 1.25rem; padding: .8rem 1rem; border-radius: var(--radio-s); border-left: 5px solid var(--sol); background: var(--sol-claro); color: var(--tinta); text-decoration: none; }
+.aviso span { display: block; font-size: .9rem; }
+.aviso.vencido { border-color: var(--alerta); background: var(--alerta-claro); }
+.ver-clave { display: block; margin-top: .3rem; padding: .4rem 0; border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 700; color: var(--tinta-2); text-decoration: underline; cursor: pointer; }

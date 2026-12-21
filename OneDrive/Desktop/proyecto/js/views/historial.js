@@ -31,13 +31,28 @@ export async function render(el) {
       <div><label for="fd">Desde</label><input id="fd" type="date"></div>
       <div><label for="fh">Hasta</label><input id="fh" type="date"></div>
     </div></section>
-    <section class="panel"><div id="resumen" class="suave"></div><div class="tabla-wrap" id="tabla"></div></section>`;
+    <section class="panel"><div class="titulo"><div id="resumen" class="suave"></div><button type="button" class="btn sec chico" id="csv">Descargar CSV</button></div><div class="tabla-wrap" id="tabla"></div></section>`;
 
   const q = (s) => el.querySelector(s);
+  let visibles = [];
+  q('#csv').addEventListener('click', () => {
+    // Comillas escapadas y protección contra fórmulas de Excel.
+    const celda = (v) => `"${String(v ?? '').replace(/^[=+@]/, "'$&").replace(/"/g, '""')}"`;
+    const filas = [['Fecha', 'Tipo', 'Concepto', 'Categoría', 'Quincena', 'Valor'],
+      ...visibles.map((m) => [m.fecha, TIPOS[m.tipo], m.concepto, m.categoria, m.q, m.valor])];
+    const texto = '\ufeff' + filas.map((f) => f.map(celda).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'historial.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
   function pintar() {
     const f = { t: q('#ft').value, m: q('#fm').value, q: q('#fq').value, c: q('#fc').value, e: q('#fe').value, d: q('#fd').value, h: q('#fh').value };
     const lista = todos.filter((m) => (!f.t || m.tipo === f.t) && (!f.m || m.fecha.startsWith(f.m)) && (!f.q || String(m.q) === f.q)
       && (!f.c || m.categoria === f.c) && (!f.e || ESTADO[m.tipo] === f.e) && (!f.d || m.fecha >= f.d) && (!f.h || m.fecha <= f.h));
+    visibles = lista;
+    q('#csv').disabled = !lista.length;
     q('#resumen').textContent = `${lista.length} ${lista.length === 1 ? 'movimiento' : 'movimientos'}`;
     const MAX = 300;
     q('#tabla').innerHTML = lista.length ? `<table><thead><tr><th>Fecha</th><th>Qué pasó</th><th>Categoría</th><th>Quincena</th><th>Estado</th><th class="num">Valor</th></tr></thead><tbody>

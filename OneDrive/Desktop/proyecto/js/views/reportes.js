@@ -1,7 +1,7 @@
 // Saved reports. They are frozen snapshots: changing expenses later never alters them.
 import { ctx } from '../estado.js';
 import { cargar } from '../data.js';
-import { esc } from '../api.js';
+import { esc, cop } from '../api.js';
 import { etiquetaPeriodo } from '../calc.js';
 import { htmlBalance, dibujarGraficos } from '../balance-ui.js';
 import { conBoton, toast } from '../ui.js';
@@ -20,7 +20,7 @@ export async function render(el) {
       ${[['semanal', 'Semanales'], ['quincenal', 'Quincenales'], ['mensual', 'Mensuales']].map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${filtro === k}">${t}</button>`).join('')}
     </div>
     <section class="panel" style="margin-top:1rem">
-      ${lista.length ? lista.map((r) => `<div class="fila"><span>${esc(etiquetaPeriodo({ tipo: r.periodo, desde: r.desde, hasta: r.hasta }))}<span class="sub">Gastado ${new Intl.NumberFormat('es-CO').format(r.datos.pagado)} · ingresos ${new Intl.NumberFormat('es-CO').format(r.datos.ingresos)}</span></span>
+      ${lista.length ? lista.map((r) => `<div class="fila"><span>${esc(etiquetaPeriodo({ tipo: r.periodo, desde: r.desde, hasta: r.hasta }))}<span class="sub">Gastado ${cop(r.datos.pagado)} · ingresos ${cop(r.datos.ingresos)}</span></span>
         <span class="acciones" style="margin:0"><button class="btn sec chico" data-ver="${r.id}">Ver</button><button class="btn chico" data-pdf="${r.id}">Descargar PDF</button></span></div>`).join('')
         : '<p class="vacio">Todavía no hay reportes de este tipo. Aparecen cuando termina un período en el que hubo movimientos.</p>'}
     </section>

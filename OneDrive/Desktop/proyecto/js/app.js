@@ -6,6 +6,22 @@ import { hoyISO, inicioMes } from './calc.js';
 
 const app = document.getElementById('app');
 
+function botonVerClave(...campos) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ver-clave';
+  b.textContent = 'Mostrar contraseña';
+  b.addEventListener('click', () => {
+    const ver = campos[0].type === 'password';
+    campos.forEach((c) => { c.type = ver ? 'text' : 'password'; });
+    b.textContent = ver ? 'Ocultar contraseña' : 'Mostrar contraseña';
+  });
+  campos.at(-1).after(b);
+}
+
+window.addEventListener('offline', () => toast('Sin internet: no se pueden guardar cambios', 'error'));
+window.addEventListener('online', () => toast('Volvió el internet'));
+
 // ---------------------------------------------------------------- Login
 function vistaLogin(aviso = '') {
   app.innerHTML = `
@@ -23,6 +39,7 @@ function vistaLogin(aviso = '') {
     </div></div>`;
   const m = document.getElementById('m');
   if (aviso) mensaje(m, aviso);
+  botonVerClave(document.getElementById('c'));
   document.getElementById('f').addEventListener('submit', (e) => {
     e.preventDefault();
     conBoton(e.submitter, async () => {
@@ -51,6 +68,7 @@ function vistaCambioClave() {
       </form>
     </div></div>`;
   const m = document.getElementById('m');
+  botonVerClave(document.getElementById('n1'), document.getElementById('n2'));
   document.getElementById('f').addEventListener('submit', (e) => {
     e.preventDefault();
     const n1 = document.getElementById('n1').value;
@@ -139,7 +157,7 @@ async function ruta() {
   if (!el) return;
   const nombre = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
   const mia = ++versionRuta;
-  document.querySelectorAll('nav.menu [data-r]').forEach((a) => a.classList.toggle('activo', a.dataset.r === nombre));
+  document.querySelectorAll('nav.menu [data-r]').forEach((a) => a.classList.toggle('activo', a.dataset.r === (nombre === 'gastos' ? 'pagos' : nombre)));
   if (nombre === 'mas') return vistaMas(el);
   const cargarVista = VISTAS[nombre];
   if (!cargarVista || (nombre === 'usuarios' && ctx.perfil.rol !== 'admin')) { location.hash = '#/inicio'; return; }
