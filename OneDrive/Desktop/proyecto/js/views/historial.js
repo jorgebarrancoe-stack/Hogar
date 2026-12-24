@@ -5,15 +5,18 @@ import { cop, esc } from '../api.js';
 import { quincenaDe, fechaLarga, nombreMes } from '../calc.js';
 import { insignia } from '../ui.js';
 
-const TIPOS = { ingreso: 'Ingreso', pago: 'Pago', gasto_extra: 'Gasto del día', reserva: 'Reserva', liberacion: 'Reserva liberada', ajuste: 'Ajuste', protegido: 'Aporte protegido', retiro_protegido: 'Retiro protegido' };
-const ESTADO = { ingreso: 'Recibido', pago: 'Pagado', gasto_extra: 'Pagado', reserva: 'Reservado', liberacion: 'Liberado', ajuste: 'Ajuste', protegido: 'Aporte protegido', retiro_protegido: 'Retiro protegido' };
+const TIPOS = { ingreso: 'Ingreso', pago: 'Pago', gasto_extra: 'Gasto del día', reserva: 'Reserva', liberacion: 'Reserva liberada', ajuste: 'Ajuste', protegido: 'Aporte protegido', retiro_protegido: 'Retiro protegido', tarjeta_compra: 'Compra con tarjeta', tarjeta_saldo: 'Saldo de tarjeta', retiro: 'Retiro de ingreso' };
+const ESTADO = { ingreso: 'Recibido', pago: 'Pagado', gasto_extra: 'Pagado', reserva: 'Reservado', liberacion: 'Liberado', ajuste: 'Ajuste', protegido: 'Aporte protegido', retiro_protegido: 'Retiro protegido', tarjeta_compra: 'Con tarjeta', tarjeta_saldo: 'Ajuste', retiro: 'Retirado' };
 
 export async function render(el) {
   const id = ctx.cartera.id;
-  const [movs, aportes, nombres] = await Promise.all([cargar.movs(id), cargar.aportes(id), cargar.nombres()]);
+  const [movs, aportes, nombres, tarjeta] = await Promise.all([cargar.movs(id), cargar.aportes(id), cargar.nombres(), cargar.tarjeta(id)]);
   // Protected contributions already have a linked ledger adjustment; show them once.
   const todos = [
-    ...movs.filter((m) => !m.protegido_aporte_id).map((m) => ({ ...m, q: m.quincena || quincenaDe(m.fecha) })),
+    ...movs.filter((m) => !m.protegido_aporte_id).map((m) => ({ ...m, q: m.quincena || quincenaDe(m.fecha),
+      tipo: m.tipo === 'ajuste' && m.concepto.startsWith('Retiro: ') ? 'retiro' : m.tipo })),
+    // Los pagos de tarjeta ya están en movimientos: aquí solo compras y ajustes.
+    ...tarjeta.filter((t) => t.tipo !== 'pago').map((t) => ({ ...t, tipo: `tarjeta_${t.tipo}`, q: quincenaDe(t.fecha) })),
     ...aportes.map((a) => ({ id: a.id, tipo: a.tipo === 'retiro' ? 'retiro_protegido' : 'protegido', concepto: a.descripcion || (a.es_inicial ? 'Saldo inicial protegido' : a.tipo === 'retiro' ? 'Retiro protegido' : 'Aporte protegido'), categoria: '', valor: a.tipo === 'retiro' ? -Number(a.valor) : Number(a.valor), fecha: a.fecha, q: quincenaDe(a.fecha), descripcion: '', creado_por: a.creado_por })),
   ].sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado_en || '').localeCompare(a.creado_en || ''));
 

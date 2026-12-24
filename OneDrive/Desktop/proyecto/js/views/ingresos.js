@@ -44,6 +44,18 @@ export async function render(el) {
     </section>
 
     <section class="panel">
+      <h2>Retirar dinero</h2>
+      <form id="fr">
+        ${campoDinero('rv', 'Valor a retirar')}
+        <label for="rm">¿Por qué se retira?</label>
+        <input id="rm" maxlength="70" required>
+        <button class="btn sec bloque" type="submit">Retirar</button>
+        <div id="mr"></div>
+      </form>
+      ${ajustes.filter((a) => a.concepto.startsWith('Retiro: ')).slice(0, 10).map((a) => `<div class="fila"><span>${esc(a.concepto.slice(8))}<span class="sub">${fechaLarga(a.fecha)} · ${esc(nombres[a.creado_por] || '')}</span></span><span class="valor">${cop(a.valor)}</span></div>`).join('')}
+    </section>
+
+    <section class="panel">
       <h2>Últimos ingresos</h2>
       ${lista.length ? lista.map((i) => `<div class="fila"><span>${esc(i.concepto)}<span class="sub">${fechaLarga(i.fecha)} · ${i.quincena}.ª quincena · ${esc(nombres[i.creado_por] || '')}${i.descripcion ? ' · ' + esc(i.descripcion) : ''}</span></span><span class="valor">${cop(i.valor)}</span></div>`).join('')
         : '<p class="vacio">Todavía no hay ingresos. Cuando llegue dinero, anótalo arriba.</p>'}
@@ -84,6 +96,25 @@ export async function render(el) {
         toast('Ingreso guardado');
         await render(el);
       } catch (err) { mensaje(m, msgError(err)); }
+    });
+  });
+
+  const mr = el.querySelector('#mr');
+  el.querySelector('#fr').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const valor = leerCOP(el.querySelector('#rv').value);
+    const motivo = el.querySelector('#rm').value.trim();
+    if (valor <= 0 || !motivo) return mensaje(mr, 'Escribe el valor y el motivo.');
+    conBoton(e.submitter, async () => {
+      try {
+        if (!(await confirmar('¿Retirar dinero?', `Se van a retirar ${cop(valor)} de la cartera.`, 'Sí, retirar'))) return;
+        await ok(db().from('movimientos').insert({
+          cartera_id: id, tipo: 'ajuste', concepto: `Retiro: ${motivo}`, valor: -valor,
+          fecha: hoy, quincena: quincenaDe(hoy),
+        }));
+        toast('Retiro guardado');
+        await render(el);
+      } catch (err) { mensaje(mr, msgError(err)); }
     });
   });
 

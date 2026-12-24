@@ -20,6 +20,7 @@ const de = (tabla, id, orden) => () => {
 
 export const cargar = {
   movs: (id) => todo(de('movimientos', id, ['fecha', 'creado_en'])),
+  tarjeta: (id) => todo(de('tarjeta_movimientos', id, ['fecha', 'creado_en'])),
   gastosMes: (id) => todo(de('gastos_mes', id, ['mes', 'fecha_limite'])),
   gastos: (id) => todo(de('gastos', id, ['creado_en'])),
   aportes: (id) => todo(de('protegido_aportes', id, ['fecha', 'creado_en'])),
