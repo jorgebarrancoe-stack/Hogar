@@ -243,3 +243,32 @@ nav.menu .largo { display: none; }
 .carteras { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: #ffffff1a; }
 .carteras button { min-height: 2.2rem; padding: 0 .85rem; border: 0; border-radius: 999px; background: transparent; color: #d7e4e8; font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .carteras button[aria-pressed="true"] { background: #fff; color: #0f2a35; }
+/* ===== Acabado general ===== */
+:root { --sombra: 0 1px 2px #0f2a350d, 0 6px 18px #0f2a350a; }
+.panel, .quincena { border-radius: 14px; box-shadow: var(--sombra); }
+.panel h2, .quincena h2 { font-size: 1.15rem; margin-bottom: .6rem; }
+.titulo h1 { font-size: clamp(1.5rem, 3vw, 1.9rem); margin-bottom: .2rem; }
+.titulo p { margin-top: 0; max-width: 60ch; }
+.btn { border-radius: 10px; transition: filter .15s; }
+.btn:hover { filter: brightness(1.12); }
+.btn.chico { min-height: 2.1rem; font-size: .85rem; }
+input, select { border-radius: 10px; }
+input:focus-visible, select:focus-visible, .btn:focus-visible, nav.menu a:focus-visible { outline: 3px solid var(--sol); outline-offset: 2px; }
+.fila { padding-top: .65rem; padding-bottom: .65rem; }
+.fila .valor { font-variant-numeric: tabular-nums; text-align: right; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+td { vertical-align: top; }
+tbody tr:hover { background: #0f2a3508; }
+@media (min-width: 960px) {
+  main { max-width: 68rem; padding-top: 1.5rem; }
+  .superior { min-height: 3.5rem; padding-top: .4rem; padding-bottom: .4rem; }
+  .hero { padding: 1.25rem 1.5rem; }
+  .hero .gran { font-size: 2.8rem; margin: .2rem 0 .7rem; }
+  .panel, .quincena { padding: 1.1rem 1.25rem; }
+  form .btn.bloque { max-width: 18rem; }
+  nav.menu { gap: 2px; padding-top: .5rem; padding-bottom: .5rem; scrollbar-width: thin; }
+  nav.menu a, nav.menu button { min-height: 2.25rem; padding-top: .25rem; padding-bottom: .25rem; gap: .65rem; font-size: .9rem; white-space: nowrap; }
+  nav.menu svg { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+  nav.menu .grupo { padding-top: .5rem; padding-bottom: .1rem; font-size: .68rem; }
+  nav.menu button:last-of-type { margin-top: auto; }
+}
