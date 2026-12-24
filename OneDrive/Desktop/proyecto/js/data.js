@@ -21,6 +21,11 @@ const de = (tabla, id, orden) => () => {
 export const cargar = {
   movs: (id) => todo(de('movimientos', id, ['fecha', 'creado_en'])),
   tarjeta: (id) => todo(de('tarjeta_movimientos', id, ['fecha', 'creado_en'])),
+  async cupo(id) {
+    const { data, error } = await db().from('tarjeta_cupos').select('cupo').eq('cartera_id', id).maybeSingle();
+    if (error) throw error;
+    return Number(data?.cupo || 0);
+  },
   gastosMes: (id) => todo(de('gastos_mes', id, ['mes', 'fecha_limite'])),
   gastos: (id) => todo(de('gastos', id, ['creado_en'])),
   aportes: (id) => todo(de('protegido_aportes', id, ['fecha', 'creado_en'])),

@@ -10,6 +10,7 @@ const suma = (arr, f) => arr.reduce((t, x) => t + Number(f(x)), 0);
 export async function render(el) {
   const id = ctx.cartera.id;
   const [saldo, movs, gastosMes, aportes, tarjeta] = await Promise.all([cargar.saldo(id), cargar.movs(id), cargar.gastosMes(id), cargar.aportes(id), cargar.tarjeta(id)]);
+  const cupo = await cargar.cupo(id);
   const deudaTarjeta = tarjeta.reduce((t, m) => t + (m.tipo === 'pago' ? -1 : 1) * Number(m.valor), 0);
 
   const hoy = hoyISO();
@@ -73,7 +74,7 @@ export async function render(el) {
         <div class="leyenda"><span><i class="sol"></i>Apartado para pagos ${cop(saldo.reservado)}</span><span>En la cartera ${cop(saldo.saldo)}</span></div>
       </section>
       <section class="protegido-panel tarjeta-panel" aria-label="Tarjeta de crédito">
-        <div><p>Tarjeta de crédito · debes</p><div class="cifra">${cop(deudaTarjeta)}</div></div>
+        <div><p>Tarjeta de crédito · saldo</p><div class="cifra">${cop(cupo ? cupo - deudaTarjeta : 0)}</div></div>
         <a class="btn sec" href="#/tarjeta">Ver tarjeta</a>
       </section>
       <section class="protegido-panel" aria-label="Dinero protegido">

@@ -298,6 +298,12 @@ input, select { border: 0; border-radius: 12px; background-color: #f2f2f7; }
 }
 .protegido-panel .btn.sec { background: #ffffff30; color: #fff; }
 @media (max-width: 959px) { nav.menu a.activo { border: 0; box-shadow: none; background: transparent; } }
+@media (max-width: 959px) {
+  nav.menu { left: 10px; right: 10px; width: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding: 5px; border: 1px solid #00000012; border-radius: 28px; box-shadow: 0 8px 24px #0000001f; }
+  nav.menu a { min-height: 3.1rem; border-radius: 22px; }
+  nav.menu a.activo { background: #007aff1a; color: #007aff; }
+  main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
+}
 /* ===== Acabado general ===== */
 :root { --sombra: 0 1px 2px #0f2a350d, 0 6px 18px #0f2a350a; }
 .panel, .quincena { border-radius: 14px; box-shadow: var(--sombra); }

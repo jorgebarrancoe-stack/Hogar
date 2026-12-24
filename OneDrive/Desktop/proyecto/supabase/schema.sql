@@ -505,6 +505,14 @@ begin
 end $$;
 grant execute on function pagar_tarjeta(uuid, bigint, date) to authenticated;
 
+create table tarjeta_cupos (
+  cartera_id uuid primary key references carteras (id) on delete cascade,
+  cupo bigint not null check (cupo > 0)
+);
+alter table tarjeta_cupos enable row level security;
+create policy cupo_todo on tarjeta_cupos for all using (puede_cartera(cartera_id)) with check (puede_cartera(cartera_id));
+grant select, insert, update on tarjeta_cupos to authenticated;
+
 -- The server-side seed uses Supabase's service role and must be able to
 -- create the initial household and users while still bypassing RLS.
 grant usage on schema public to service_role;
