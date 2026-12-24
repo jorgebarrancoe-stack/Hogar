@@ -15,7 +15,7 @@ export async function render(el) {
 
   el.innerHTML = `
     <div class="titulo"><div><h1>Tarjeta de crédito</h1><p class="suave">Las compras suben la deuda. El dinero de la cartera solo baja cuando pagas la tarjeta.</p></div></div>
-    <section class="hero"><p class="quien">Debes en la tarjeta</p><div class="gran cifra">${cop(deuda)}</div></section>
+    <section class="hero tarjeta-hero"><p class="quien">Debes en la tarjeta</p><div class="gran cifra">${cop(deuda)}</div></section>
 
     <section class="panel"><h2>Registrar movimiento</h2>
       <form id="f">

@@ -243,6 +243,22 @@ nav.menu .largo { display: none; }
 .carteras { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: #ffffff1a; }
 .carteras button { min-height: 2.2rem; padding: 0 .85rem; border: 0; border-radius: 999px; background: transparent; color: #d7e4e8; font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .carteras button[aria-pressed="true"] { background: #fff; color: #0f2a35; }
+/* Colores: tarjeta morada, dinero protegido verde */
+:root { --protegido: #14604f; --protegido-claro: #e0f0eb; --tarjeta: #53307e; }
+.protegido-panel p { color: #e4eef0; }
+.tarjeta-panel, .hero.tarjeta-hero { background: var(--tarjeta); }
+@media (min-width: 1100px) { .cabecera-inicio { grid-template-columns: 2fr 1fr 1fr; } }
+
+/* Transiciones cortas: solo opacidad y transform */
+a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn, nav.menu a, nav.menu button, .carteras button { transition: transform .1s ease-out, opacity .1s ease-out; }
+.btn:active, nav.menu a:active, nav.menu button:active, .carteras button:active { transform: scale(.97); opacity: .85; }
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main > * { animation: entrar .16s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  main > * { animation: none; }
+  .btn, nav.menu a, nav.menu button, .carteras button { transition: none; }
+}
 /* ===== Acabado general ===== */
 :root { --sombra: 0 1px 2px #0f2a350d, 0 6px 18px #0f2a350a; }
 .panel, .quincena { border-radius: 14px; box-shadow: var(--sombra); }

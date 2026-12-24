@@ -112,6 +112,9 @@ const VISTAS = {
 
 const CORTO = { pagos: 'Pagos', 'gastos-dia': 'Gastos', balances: 'Balances' };
 
+// Permite que iPhone muestre el efecto al tocar (:active).
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 function dibujarShell() {
   const admin = ctx.perfil.rol === 'admin';
   const items = MENU.filter((i) => !i.admin || admin);

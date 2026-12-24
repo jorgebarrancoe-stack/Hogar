@@ -9,7 +9,8 @@ const suma = (arr, f) => arr.reduce((t, x) => t + Number(f(x)), 0);
 
 export async function render(el) {
   const id = ctx.cartera.id;
-  const [saldo, movs, gastosMes, aportes] = await Promise.all([cargar.saldo(id), cargar.movs(id), cargar.gastosMes(id), cargar.aportes(id)]);
+  const [saldo, movs, gastosMes, aportes, tarjeta] = await Promise.all([cargar.saldo(id), cargar.movs(id), cargar.gastosMes(id), cargar.aportes(id), cargar.tarjeta(id)]);
+  const deudaTarjeta = tarjeta.reduce((t, m) => t + (m.tipo === 'pago' ? -1 : 1) * Number(m.valor), 0);
 
   const hoy = hoyISO();
   const mes = inicioMes(hoy);
@@ -70,6 +71,10 @@ export async function render(el) {
           <span class="libre" style="width:${libre}%"></span><span class="apartado" style="width:${apartado}%"></span>
         </div>
         <div class="leyenda"><span><i class="sol"></i>Apartado para pagos ${cop(saldo.reservado)}</span><span>En la cartera ${cop(saldo.saldo)}</span></div>
+      </section>
+      <section class="protegido-panel tarjeta-panel" aria-label="Tarjeta de crédito">
+        <div><p>Tarjeta de crédito · debes</p><div class="cifra">${cop(deudaTarjeta)}</div></div>
+        <a class="btn sec" href="#/tarjeta">Ver tarjeta</a>
       </section>
       <section class="protegido-panel" aria-label="Dinero protegido">
         <div><p>Dinero protegido</p><div class="cifra">${cop(protegido)}</div></div>
