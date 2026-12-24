@@ -47,8 +47,10 @@ export const campoDinero = (id, etiqueta, valor = '', ayuda = '') =>
   `<label for="${id}">${esc(etiqueta)}</label><input id="${id}" data-dinero value="${valor ? String(valor).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''}" placeholder="$0" required>${ayuda ? `<p class="ayuda">${esc(ayuda)}</p>` : ''}`;
 export const activarDinero = (raiz) => raiz.querySelectorAll('input[data-dinero], input[inputmode="numeric"]').forEach(entradaDinero);
 
-export const CATEGORIAS = ['Vivienda', 'Servicios', 'Alimentación', 'Aseo', 'Transporte', 'Salud', 'Educación', 'Administración', 'Ahorro', 'Otros'];
-export const opcionesCategoria = (sel = '') => CATEGORIAS.map((c) => `<option ${c === sel ? 'selected' : ''}>${c}</option>`).join('');
+export const CATEGORIAS = ['Vivienda', 'Servicios', 'Alimentación', 'Cuidado personal', 'Transporte', 'Salud', 'Educación', 'Impuestos', 'Ahorro', 'Otros'];
+// Conserva la categoría antigua al editar un registro que ya la tenía.
+export const opcionesCategoria = (sel = '') => (sel && !CATEGORIAS.includes(sel) ? [...CATEGORIAS, sel] : CATEGORIAS)
+  .map((c) => `<option ${c === sel ? 'selected' : ''}>${c}</option>`).join('');
 
 // Barra de progreso: pct 0..100
 export const barra = (pct, clase = '') =>
