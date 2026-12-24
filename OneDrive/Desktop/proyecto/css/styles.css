@@ -259,6 +259,45 @@ main > * { animation: entrar .16s ease-out; }
   main > * { animation: none; }
   .btn, nav.menu a, nav.menu button, .carteras button { transition: none; }
 }
+/* ===== Estilo inspirado en iOS ===== */
+:root { --fondo: #f2f2f7; --sombra: 0 1px 3px #0000000f; }
+html, body { background: var(--fondo); }
+body, button, input, select, h1, h2, h3, .cifra, .gran { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif; }
+h1, h2, .cifra, .gran { letter-spacing: -.02em; font-weight: 700; }
+.superior { background: #f2f2f7d9; color: #1c1c1e; border-bottom: 1px solid #0000001a; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.superior .carteras { background: #7676801f; }
+.superior .carteras button { color: #1c1c1e; }
+.superior .carteras button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px #0000001f; }
+.panel, .quincena { background: #fff; border: 0; border-radius: 18px; box-shadow: var(--sombra); }
+.quincena.actual { box-shadow: 0 0 0 2px #007aff; }
+.hero, .protegido-panel { border-radius: 22px; }
+.hero { background: linear-gradient(145deg, #2c2c2e, #111113); }
+.hero.tarjeta-hero, .tarjeta-panel { background: linear-gradient(145deg, #7d4cc4, #4b2a7d); }
+.protegido-panel:not(.tarjeta-panel) { background: linear-gradient(145deg, #1f8a70, #105444); }
+.cabecera-inicio { grid-template-columns: 1fr 1fr; gap: .7rem; }
+.cabecera-inicio > .hero { grid-column: 1 / -1; }
+.cabecera-inicio > .protegido-panel { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .5rem; padding: .9rem 1rem; }
+.protegido-panel p { font-size: .8rem; font-weight: 600; }
+.protegido-panel .cifra { font-size: 1.35rem; }
+.protegido-panel .btn { min-height: 1.9rem; padding: .15rem .8rem; border: 0; border-radius: 999px; background: #ffffff30; font-size: .8rem; }
+.btn { border-radius: 14px; border: 0; background: #007aff; color: #fff; font-weight: 600; }
+.btn.sec { background: #007aff1a; color: #0066d6; }
+.btn.peligro { background: #ff3b301a; color: #c4231a; }
+input, select { border: 0; border-radius: 12px; background-color: #f2f2f7; }
+.aviso { border: 0; border-radius: 16px; }
+@media (min-width: 960px) {
+  .superior { left: auto; }
+  nav.menu { background: #fff; border-right: 1px solid #00000014; }
+  nav.menu a.activo { background: #007aff1a; color: #0066d6; border-radius: 10px; box-shadow: none; border-color: transparent; }
+  .cabecera-inicio { grid-template-columns: 2fr 1fr 1fr; }
+  .cabecera-inicio > .hero { grid-column: auto; }
+}
+@media (max-width: 959px) {
+  nav.menu { background: #ffffffd9; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  nav.menu a.activo { color: #007aff; border-color: transparent; }
+}
+.protegido-panel .btn.sec { background: #ffffff30; color: #fff; }
+@media (max-width: 959px) { nav.menu a.activo { border: 0; box-shadow: none; background: transparent; } }
 /* ===== Acabado general ===== */
 :root { --sombra: 0 1px 2px #0f2a350d, 0 6px 18px #0f2a350a; }
 .panel, .quincena { border-radius: 14px; box-shadow: var(--sombra); }
