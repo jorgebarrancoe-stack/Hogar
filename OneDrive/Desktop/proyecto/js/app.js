@@ -3,6 +3,7 @@ import { iniciar, db, emailDe, esc, msgError } from './api.js';
 import { ctx } from './estado.js';
 import { mensaje, conBoton, icono, toast } from './ui.js';
 import { hoyISO, inicioMes } from './calc.js';
+import './limpiar.js';
 
 const app = document.getElementById('app');
 
