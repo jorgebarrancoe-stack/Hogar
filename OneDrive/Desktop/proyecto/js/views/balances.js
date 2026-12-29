@@ -2,7 +2,7 @@
 import { ctx } from '../estado.js';
 import { cargar } from '../data.js';
 import { cop, esc } from '../api.js';
-import { hoyISO, periodoDe, periodoAnterior, periodoSiguiente, etiquetaPeriodo, calcBalance, gastoPorMes, variacion, quincenaDe } from '../calc.js';
+import { hoyISO, periodoDe, periodoAnterior, periodoSiguiente, etiquetaPeriodo, calcBalance, gastoPorMes, variacion, quincenaDe, fechaLarga } from '../calc.js';
 import { htmlBalance, dibujarGraficos } from '../balance-ui.js';
 import { barras } from '../charts.js';
 
@@ -18,7 +18,7 @@ const cambio = (v, bueno) => {
 
 export async function render(el) {
   const id = ctx.cartera.id;
-  const [movs, gastosMes, aportes] = await Promise.all([cargar.movs(id), cargar.gastosMes(id), cargar.aportes(id)]);
+  const [movs, gastosMes, aportes, tarjeta] = await Promise.all([cargar.movs(id), cargar.gastosMes(id), cargar.aportes(id), cargar.tarjeta(id)]);
   const hoy = hoyISO();
   if (!periodo || periodo.tipo !== tipo) periodo = periodoDe(tipo, hoy);
 
@@ -31,6 +31,12 @@ export async function render(el) {
   // Categories compared with the previous period
   const nombres = [...new Set([...b.categorias, ...bAnt.categorias].map((c) => c.categoria))];
   const valorCat = (bal, n) => bal.categorias.find((c) => c.categoria === n)?.total || 0;
+
+  const enPeriodo = (x) => x.fecha >= periodo.desde && x.fecha <= periodo.hasta;
+  const seccion = (titulo, lista, vacio) => `<section class="panel extra"><h2>${titulo}</h2>
+    ${lista.length ? [...lista].reverse().map((x) => `<div class="fila"><span>${esc(x.texto)}<span class="sub">${fechaLarga(x.fecha)} · ${esc(x.detalle || '')}</span></span><span class="valor">${cop(x.valor)}</span></div>`).join('')
+      + `<div class="fila total"><span>Total</span><span class="valor">${cop(lista.reduce((t, x) => t + x.valor, 0))}</span></div>`
+      : `<p class="vacio">${vacio}</p>`}</section>`;
 
   el.innerHTML = `
      <div class="titulo"><div><h1>Balances</h1><p class="suave">Diferencia los pagos del hogar de los gastos del día y muestra el total de salidas.</p></div></div>
@@ -45,6 +51,10 @@ export async function render(el) {
     ${esActual ? '<p class="suave">Este período todavía no termina: las cifras cambian a medida que registras movimientos.</p>' : ''}
 
     ${htmlBalance(b)}
+    ${seccion('Compras con tarjeta', tarjeta.filter((t) => t.tipo === 'compra' && enPeriodo(t))
+      .map((t) => ({ texto: t.concepto, detalle: t.categoria, fecha: t.fecha, valor: Number(t.valor) })), 'No hubo compras con tarjeta en este período.')}
+    ${seccion('Movimientos de dinero protegido', aportes.filter(enPeriodo)
+      .map((a) => ({ texto: a.descripcion || (a.tipo === 'retiro' ? 'Retiro protegido' : 'Aporte protegido'), detalle: a.tipo === 'retiro' ? 'Retiro' : 'Aporte', fecha: a.fecha, valor: a.tipo === 'retiro' ? -Number(a.valor) : Number(a.valor) })), 'No hubo movimientos protegidos en este período.')}
 
     <section class="panel"><h2>Comparado con ${esc(etiquetaPeriodo(ant))}</h2>
        <div class="fila"><span class="etiqueta">Pagos del hogar</span><span class="valor">${cop(b.pagosHogar)} · ${cambio(variacion(b.pagosHogar, bAnt.pagosHogar), 'baja')}</span></div>
@@ -62,6 +72,8 @@ export async function render(el) {
   el.querySelector('#ant').addEventListener('click', () => { periodo = ant; render(el); });
   el.querySelector('#sig').addEventListener('click', () => { periodo = periodoSiguiente(periodo); render(el); });
 
+  // Se muestran junto al balance general, no al final de la página.
+  el.querySelector('section.protegido-panel').after(...el.querySelectorAll('.extra'));
   await dibujarGraficos(el, b);
   const meses = gastoPorMes(movs, periodo.hasta, 6);
   await barras(el.querySelector('#g-meses'), meses.map((m) => m.etiqueta), [{ nombre: 'Gastado', valores: meses.map((m) => m.total) }]);
