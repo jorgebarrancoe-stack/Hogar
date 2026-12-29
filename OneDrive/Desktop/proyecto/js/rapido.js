@@ -6,16 +6,19 @@ import { hoyISO, quincenaDe } from './calc.js';
 import { opcionesCategoria, conBoton, mensaje, toast } from './ui.js';
 
 const PALABRAS = {
-  Ropa: 'camisa camiseta pantalon jean zapato sapato zapatilla tenis medias vestido blusa falda chaqueta buzo ropa gorra bolso sandalia',
-  Alimentación: 'mercado comida almuerzo desayuno cena pan leche huevo carne pollo arroz fruta verdura tienda restaurante hamburguesa pizza gaseosa cafe helado domicilio',
-  Transporte: 'bus taxi uber didi moto gasolina pasaje peaje parqueadero transporte aceite llanta',
-  Servicios: 'luz agua gas internet celular recarga telefono energia',
-  'Cuidado personal': 'jabon shampoo champu crema desodorante peluqueria barberia corte uñas maquillaje perfume aseo cepillo',
-  Salud: 'medicina medicamento pastilla droga drogueria medico cita examen odontologo',
-  Educación: 'universidad colegio matricula libro cuaderno curso utiles fotocopia',
-  Vivienda: 'arriendo administracion reparacion pintura mueble',
-  Impuestos: 'impuesto predial soat rodamiento dian',
+  Ropa: 'camisa camiseta pantalon jean short pantaloneta zapato sapato zapatilla tenis chancla medias calzoncillo panty brasier pijama vestido blusa falda chaqueta buzo saco ropa gorra correa reloj bolso cartera morral sandalia',
+  Alimentación: 'mercado comida almuerzo desayuno cena merienda corrientazo caliente hamburguesa salchipapa salchicha pizza arepa empanada pastel buñuelo chuzo asado pollo carne pescado cerdo chorizo arroz frijol lenteja pasta sopa papa platano yuca fruta verdura huevo leche queso yogur mantequilla pan galleta torta postre helado paleta dulce chocolate mecato paquete snack gaseosa jugo agua cerveza trago cafe tinto avena panela azucar sal tienda restaurante panaderia fruteria domicilio rappi shawarma sushi tacos',
+  Transporte: 'bus buseta transmetro taxi uber didi indrive moto mototaxi carro bicicleta gasolina tanqueada pasaje peaje parqueadero aceite llanta repuesto taller lavada soat tecnomecanica',
+  Servicios: 'luz agua gas internet celular recarga plan datos telefono energia televisión netflix spotify youtube disney suscripcion',
+  'Cuidado personal': 'jabon shampoo champu acondicionador crema desodorante cepillo dental toalla afeitadora rasuradora peluqueria barberia corte uñas manicure maquillaje labial perfume colonia aseo pañal papel higienico detergente suavizante',
+  Salud: 'medicina medicamento pastilla droga drogueria farmacia acetaminofen ibuprofeno vitamina medico doctor cita consulta examen odontologo gafas eps',
+  Educación: 'universidad colegio matricula mensualidad semestre libro cuaderno lapicero lapiz curso utiles fotocopia impresion',
+  Vivienda: 'arriendo administracion reparacion pintura mueble cama colchon bombillo ferreteria plomero electricista',
+  Impuestos: 'impuesto predial rodamiento dian multa comparendo',
 };
+
+// Frases donde la primera palabra confunde.
+const FRASES = [[/perros? calientes?|comida r[aá]pida|compras? (en|de) (la )?(tienda|teinda)/i, 'Alimentación'], [/papel higi[eé]nico/i, 'Cuidado personal'], [/(concentrado|cuido|veterinari)/i, 'Otros']];
 
 // Tolera tildes y faltas comunes (z/s, v/b, h muda, plurales).
 const limpiar = (p) => p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -32,7 +35,16 @@ function parecidas(a, b) {
 const DICCIONARIO = Object.entries(PALABRAS).flatMap(([cat, lista]) => lista.split(' ').map((p) => [limpiar(p), cat]));
 const palabrasDe = (t) => (t.match(/\p{L}{3,}/gu) || []).map(limpiar);
 
+// "4x1000", "4 por mil" o "cuatro por mil" es un impuesto: su 1000 no es el valor.
+const CUATRO_POR_MIL = /(4|cuatro)\s*(x|por|\*)\s*(mil|1[.,]?000)/i;
+
 export function interpretar(texto, historial = []) {
+  if (!CUATRO_POR_MIL.test(texto)) return interpretarBase(texto, historial);
+  const g = interpretarBase(texto.replace(CUATRO_POR_MIL, ' '), historial);
+  return { ...g, concepto: '4 por mil', categoria: 'Impuestos' };
+}
+
+function interpretarBase(texto, historial = []) {
   let valor = 0, trozo = '';
   for (const m of texto.matchAll(/\$?\s*(\d[\d.,]*)\s*(millones|millón|millon|mil|k)?(?!\p{L})/giu)) {
     const unidad = (m[2] || '').toLowerCase();
@@ -50,6 +62,7 @@ export function interpretar(texto, historial = []) {
     categoria = historial.find((h) => h.categoria && palabrasDe(h.concepto || '').includes(p))?.categoria || '';
     if (categoria) break;
   }
+  if (!categoria) categoria = FRASES.find(([r]) => r.test(concepto))?.[1] || '';
   if (!categoria) categoria = DICCIONARIO.find(([d]) => palabras.some((p) => parecidas(p, d)))?.[1] || 'Otros';
   return { valor, concepto: concepto ? concepto[0].toUpperCase() + concepto.slice(1) : '', categoria, tarjeta };
 }
