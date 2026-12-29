@@ -38,6 +38,23 @@ export async function render(el) {
       + `<div class="fila total"><span>Total</span><span class="valor">${cop(lista.reduce((t, x) => t + x.valor, 0))}</span></div>`
       : `<p class="vacio">${vacio}</p>`}</section>`;
 
+  const compras = tarjeta.filter((t) => t.tipo === 'compra' && enPeriodo(t));
+  const sumar = (l) => l.reduce((t, x) => t + Number(x.valor), 0);
+  const aportado = sumar(aportes.filter((x) => x.tipo !== 'retiro' && enPeriodo(x)));
+  const retirado = sumar(aportes.filter((x) => x.tipo === 'retiro' && enPeriodo(x)));
+  // Gráfica principal: suma las compras con tarjeta y quita su pago, para no contar dos veces.
+  const mapa = new Map(b.categorias.filter((c) => c.categoria !== 'Tarjeta de crédito')
+    .map((c) => [c.categoria, { ...c, items: [...c.items] }]));
+  compras.forEach((t) => {
+    const nombre = t.categoria || 'Otros';
+    const c = mapa.get(nombre) || { categoria: nombre, total: 0, items: [] };
+    c.total += Number(t.valor);
+    c.items.push({ concepto: `${t.concepto} (tarjeta)`, fecha: t.fecha, valor: Number(t.valor) });
+    mapa.set(nombre, c);
+  });
+  const categorias = [...mapa.values()].sort((x, y) => y.total - x.total);
+  const grafica = { ...b, categorias, pagado: categorias.reduce((t, c) => t + c.total, 0) };
+
   el.innerHTML = `
      <div class="titulo"><div><h1>Balances</h1><p class="suave">Diferencia los pagos del hogar de los gastos del día y muestra el total de salidas.</p></div></div>
     <div class="opciones" id="tipos" role="group" aria-label="Tipo de período">
@@ -50,7 +67,10 @@ export async function render(el) {
     </div>
     ${esActual ? '<p class="suave">Este período todavía no termina: las cifras cambian a medida que registras movimientos.</p>' : ''}
 
-    ${htmlBalance(b)}
+    ${htmlBalance(grafica)}
+
+    <section class="panel extra"><h2>Cartera, tarjeta y dinero protegido</h2><div class="grafico"><canvas id="g-todo" aria-label="Comparación con tarjeta y dinero protegido"></canvas></div></section>
+
     ${seccion('Compras con tarjeta', tarjeta.filter((t) => t.tipo === 'compra' && enPeriodo(t))
       .map((t) => ({ texto: t.concepto, detalle: t.categoria, fecha: t.fecha, valor: Number(t.valor) })), 'No hubo compras con tarjeta en este período.')}
     ${seccion('Movimientos de dinero protegido', aportes.filter(enPeriodo)
@@ -74,7 +94,9 @@ export async function render(el) {
 
   // Se muestran junto al balance general, no al final de la página.
   el.querySelector('section.protegido-panel').after(...el.querySelectorAll('.extra'));
-  await dibujarGraficos(el, b);
+  await dibujarGraficos(el, grafica);
+  await barras(el.querySelector('#g-todo'), ['Pagos del hogar', 'Gastos del día', 'Compras con tarjeta', 'Aportes protegidos', 'Retiros protegidos'],
+    [{ nombre: 'Valor', valores: [b.pagosHogar, b.gastosDia, sumar(compras), aportado, retirado], color: '#53307e' }], { horizontal: true });
   const meses = gastoPorMes(movs, periodo.hasta, 6);
   await barras(el.querySelector('#g-meses'), meses.map((m) => m.etiqueta), [{ nombre: 'Gastado', valores: meses.map((m) => m.total) }]);
   if (tipo === 'mensual') await barras(el.querySelector('#g-q'), ['1.ª quincena', '2.ª quincena'], [{ nombre: 'Gastado', valores: [b.porQuincena.q1, b.porQuincena.q2] }]);
