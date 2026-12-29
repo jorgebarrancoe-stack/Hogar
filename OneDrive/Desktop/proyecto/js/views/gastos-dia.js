@@ -4,6 +4,7 @@ import { cargar, ok } from '../data.js';
 import { db, cop, esc, msgError } from '../api.js';
 import { hoyISO, quincenaDe, fechaLarga } from '../calc.js';
 import { campoDinero, activarDinero, leerCOP, conBoton, mensaje, toast, confirmar, opcionesCategoria } from '../ui.js';
+import { montarRapido } from '../rapido.js';
 
 const esGastoDia = (m) => m.tipo === 'gasto_extra';
 
@@ -23,6 +24,8 @@ export async function render(el) {
   el.innerHTML = `
     <div class="titulo"><div><h1>Gastos del día</h1><p class="suave">Registra compras e imprevistos. Cada gasto sale directamente del dinero disponible y no modifica las obligaciones ni sus reservas.</p></div></div>
     <section class="panel"><div class="fila"><span class="etiqueta">Disponible para gastar</span><span class="valor">${cop(libre)}</span></div>
+      <div id="rapido"></div>
+      <details class="mas"><summary>Llenar a mano</summary>
       <form id="fx">
         <div class="dos"><div><label for="xc">Categoría</label><select id="xc">${opcionesCategoria('Alimentación')}</select></div><div>${campoDinero('xv', 'Valor')}</div></div>
         <label for="xn">Descripción</label><input id="xn" maxlength="80" placeholder="Ejemplo: compra en la tienda" required>
@@ -31,11 +34,13 @@ export async function render(el) {
         <p class="ayuda">La quincena se asigna automáticamente según la fecha.</p>
         <button class="btn bloque" type="submit">Guardar gasto</button><div id="mx"></div>
       </form>
+      </details>
     </section>
     <section class="panel"><h2>Historial de gastos del día</h2>
       ${gastos.length ? `<ul class="filas">${gastos.map(fila).join('')}</ul>` : '<p class="vacio">Todavía no hay gastos del día.</p>'}
     </section>`;
 
+  montarRapido(el.querySelector('#rapido'), () => render(el));
   activarDinero(el);
   const mx = el.querySelector('#mx');
   const xv = el.querySelector('#xv');

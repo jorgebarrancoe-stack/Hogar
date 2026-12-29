@@ -4,6 +4,7 @@ import { cargar } from '../data.js';
 import { cop, esc } from '../api.js';
 import { hoyISO, inicioMes, quincenaDe, deISO, fechaLarga, nombreMes, sumarDias } from '../calc.js';
 import { insignia } from '../ui.js';
+import { montarRapido } from '../rapido.js';
 
 const suma = (arr, f) => arr.reduce((t, x) => t + Number(f(x)), 0);
 
@@ -83,11 +84,7 @@ export async function render(el) {
       </section>
     </div>
 
-    <nav class="rapidas" aria-label="Acciones rápidas">
-      <a class="btn" href="#/gastos-dia">− Anotar gasto</a>
-      <a class="btn sec" href="#/ingresos">+ Ingreso</a>
-      <a class="btn sec" href="#/pagos">Pagar</a>
-    </nav>
+    <div id="rapido"></div>
     ${aviso}
 
     ${vacia ? `<section class="panel"><h2>Para empezar</h2>
@@ -103,5 +100,6 @@ export async function render(el) {
       </section>
     </div>
 
-    <div class="quincenas">${tarjetaQ(1)}${tarjetaQ(2)}</div>`;
+    <details class="mas"><summary>Ver quincenas</summary><div class="quincenas">${tarjetaQ(1)}${tarjetaQ(2)}</div></details>`;
+  montarRapido(el.querySelector('#rapido'), () => render(el));
 }
