@@ -340,3 +340,13 @@ tbody tr:hover { background: #0f2a3508; }
 .r-tarjeta label { display: grid; gap: .2rem; margin: 0; }
 details.mas { margin-bottom: 1rem; }
 details.mas > summary { padding: .7rem 0; cursor: pointer; font-weight: 600; color: #0066d6; }
+/* Hoja para anotar gastos */
+.abrir-gasto { min-height: 3.2rem; margin: 0 0 .75rem; }
+.hoja { position: fixed; inset: auto 0 0 0; width: min(100%, 30rem); max-width: 100%; margin: 0 auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 28px 28px 0 0; background: #fff; }
+.hoja::backdrop { background: #0006; }
+.hoja form { display: grid; gap: .6rem; }
+.hoja .h-nombre, .hoja .h-monto { width: 100%; margin: 0; padding: 0; min-height: 2.6rem; background: transparent; border: 0; outline: 0; text-align: center; font-size: 1.7rem; font-weight: 700; }
+.hoja .h-cerrar { justify-self: end; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 50%; background: #f2f2f7; font-size: 1.3rem; }
+.h-chips { display: flex; gap: .5rem; justify-content: center; }
+.h-chips select { width: auto; margin: 0; border-radius: 999px; font-size: 1rem; }
+.hoja .btn { min-height: 3.2rem; max-width: none; margin: 0; border-radius: 999px; }

@@ -1,7 +1,7 @@
 // Anotar un gasto con una frase: "camisa y zapatos 120 mil con tarjeta".
 import { ctx } from './estado.js';
 import { cargar, ok } from './data.js';
-import { db, cop, esc, msgError } from './api.js';
+import { db, cop, msgError } from './api.js';
 import { hoyISO, quincenaDe } from './calc.js';
 import { opcionesCategoria, conBoton, mensaje, toast } from './ui.js';
 
@@ -56,55 +56,81 @@ export function interpretar(texto, historial = []) {
 
 export function montarRapido(caja, alGuardar) {
   if (!caja) return;
-  caja.innerHTML = `<form class="rapido">
-      <input class="r-texto" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="¿Qué gastaste?" placeholder="Ej: camisa y zapatos 120 mil">
-      <button class="btn" type="submit" aria-label="Revisar gasto">↑</button>
-    </form><div class="r-revisar"></div>`;
-  const texto = caja.querySelector('.r-texto'), zona = caja.querySelector('.r-revisar');
+  caja.innerHTML = '<button type="button" class="btn bloque abrir-gasto">+ Anotar gasto</button>';
+  let historial = [];
+  cargar.movs(ctx.cartera.id).then((m) => { historial = [...m].reverse(); }).catch(() => {});
+  caja.querySelector('button').addEventListener('click', () => abrirHoja(historial, alGuardar));
+}
 
-  caja.querySelector('form').addEventListener('submit', async (e) => {
+function abrirHoja(historial, alGuardar) {
+  const id = ctx.cartera.id;
+  const d = document.createElement('dialog');
+  d.className = 'hoja';
+  d.innerHTML = `<form novalidate>
+      <button type="button" class="h-cerrar" aria-label="Cerrar">×</button>
+      <input class="h-nombre" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="¿Qué compraste?" aria-label="Qué compraste">
+      <input class="h-monto" inputmode="numeric" autocomplete="off" placeholder="Monto" aria-label="Monto">
+      <div class="h-chips">
+        <select class="h-cat" aria-label="Categoría">${opcionesCategoria('Otros')}</select>
+        <select class="h-medio" aria-label="Pagado con"><option value="">Cartera</option><option value="t">Tarjeta</option></select>
+      </div>
+      <button class="btn bloque" type="submit">Ingresar monto →</button>
+      <div class="h-m"></div>
+    </form>`;
+  document.body.append(d);
+  const q = (s) => d.querySelector(s);
+  const nombre = q('.h-nombre'), monto = q('.h-monto'), cat = q('.h-cat'), medio = q('.h-medio'), boton = q('[type=submit]'), m = q('.h-m');
+  const leer = () => Number(monto.value.replace(/\D/g, ''));
+  let elegida = false;
+
+  // Mantiene la hoja por encima del teclado del iPhone.
+  const vv = window.visualViewport;
+  const subir = () => { d.style.bottom = `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`; };
+  vv?.addEventListener('resize', subir);
+  vv?.addEventListener('scroll', subir);
+  d.addEventListener('close', () => { vv?.removeEventListener('resize', subir); vv?.removeEventListener('scroll', subir); d.remove(); });
+  q('.h-cerrar').addEventListener('click', () => d.close());
+
+  nombre.addEventListener('input', () => {
+    const g = interpretar(nombre.value, historial);
+    if (!elegida) cat.value = g.categoria;
+    if (g.tarjeta) medio.value = 't';
+    if (g.valor) monto.value = g.valor.toLocaleString('es-CO');
+    boton.textContent = leer() ? 'Guardar' : 'Ingresar monto →';
+  });
+  monto.addEventListener('input', () => {
+    monto.value = leer() ? leer().toLocaleString('es-CO') : '';
+    boton.textContent = leer() ? 'Guardar' : 'Ingresar monto →';
+  });
+  cat.addEventListener('change', () => { elegida = true; });
+
+  q('form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const id = ctx.cartera.id;
-    let movs;
-    try { movs = await cargar.movs(id); } catch (err) { return toast(msgError(err), 'error'); }
-    const g = interpretar(texto.value, [...movs].reverse());
-    if (!g.concepto) return toast('Escribe qué compraste y cuánto costó', 'error');
-    zona.innerHTML = `<form class="panel r-tarjeta">
-        <strong>${esc(g.concepto)}</strong>
-        <label>Valor<input class="r-valor" inputmode="numeric" value="${g.valor || ''}"></label>
-        <label>Categoría<select class="r-cat">${opcionesCategoria(g.categoria)}</select></label>
-        <label>Pagado con<select class="r-medio"><option value="">Dinero de la cartera</option><option value="t" ${g.tarjeta ? 'selected' : ''}>Tarjeta de crédito</option></select></label>
-        <p class="ayuda r-vista"></p>
-        <div class="acciones"><button class="btn" type="submit">Guardar</button><button class="btn sec" type="button">Cancelar</button></div>
-        <div class="r-m"></div>
-      </form>`;
-    const f = zona.querySelector('form'), campo = f.querySelector('.r-valor'), m = f.querySelector('.r-m');
-    const leer = () => Number(campo.value.replace(/\D/g, ''));
-    const ver = () => { f.querySelector('.r-vista').textContent = leer() ? cop(leer()) : 'Escribe el valor'; };
-    campo.addEventListener('input', ver);
-    ver();
-    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    f.querySelector('[type=button]').addEventListener('click', () => { zona.innerHTML = ''; });
-    f.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const valor = leer(), fecha = hoyISO(), categoria = f.querySelector('.r-cat').value;
-      if (!valor) return mensaje(m, 'Escribe un valor mayor que cero.');
-      conBoton(ev.submitter, async () => {
-        try {
-          if (f.querySelector('.r-medio').value) {
-            const [cupo, lista] = await Promise.all([cargar.cupo(id), cargar.tarjeta(id)]);
-            const deuda = lista.reduce((t, x) => t + (x.tipo === 'pago' ? -1 : 1) * Number(x.valor), 0);
-            if (valor > cupo - deuda) return mensaje(m, 'La compra supera el saldo de la tarjeta.');
-            await ok(db().from('tarjeta_movimientos').insert({ cartera_id: id, tipo: 'compra', concepto: g.concepto, categoria, valor, fecha }));
-          } else {
-            const s = await cargar.saldo(id);
-            if (valor > s.saldo - s.reservado) return mensaje(m, 'No tienes suficiente dinero disponible.');
-            await ok(db().from('movimientos').insert({ cartera_id: id, tipo: 'gasto_extra', concepto: g.concepto, categoria, valor, fecha, quincena: quincenaDe(fecha) }));
-          }
-          toast('Gasto guardado');
-          await alGuardar();
-        } catch (err) { mensaje(m, msgError(err)); }
-      });
+    const concepto = interpretar(nombre.value, historial).concepto;
+    if (!concepto) { nombre.focus(); return mensaje(m, 'Escribe qué compraste.'); }
+    const valor = leer();
+    if (!valor) return monto.focus(); // abre el teclado numérico
+    const fecha = hoyISO(), categoria = cat.value;
+    conBoton(boton, async () => {
+      try {
+        if (medio.value) {
+          const [cupo, lista] = await Promise.all([cargar.cupo(id), cargar.tarjeta(id)]);
+          const deuda = lista.reduce((t, x) => t + (x.tipo === 'pago' ? -1 : 1) * Number(x.valor), 0);
+          if (valor > cupo - deuda) return mensaje(m, 'La compra supera el saldo de la tarjeta.');
+          await ok(db().from('tarjeta_movimientos').insert({ cartera_id: id, tipo: 'compra', concepto, categoria, valor, fecha }));
+        } else {
+          const s = await cargar.saldo(id);
+          if (valor > s.saldo - s.reservado) return mensaje(m, 'No tienes suficiente dinero disponible.');
+          await ok(db().from('movimientos').insert({ cartera_id: id, tipo: 'gasto_extra', concepto, categoria, valor, fecha, quincena: quincenaDe(fecha) }));
+        }
+        d.close();
+        toast(`Gasto guardado: ${cop(valor)}`);
+        await alGuardar();
+      } catch (err) { mensaje(m, msgError(err)); }
     });
   });
+
+  // Se enfoca dentro del mismo toque para que iPhone abra el teclado.
+  d.showModal();
+  nombre.focus();
 }
