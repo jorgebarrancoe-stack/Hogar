@@ -5,6 +5,8 @@ import { cop, esc } from '../api.js';
 import { hoyISO, periodoDe, periodoAnterior, periodoSiguiente, etiquetaPeriodo, calcBalance, gastoPorMes, variacion, quincenaDe, fechaLarga } from '../calc.js';
 import { htmlBalance, dibujarGraficos } from '../balance-ui.js';
 import { barras } from '../charts.js';
+import { organizar } from '../balances-orden.js';
+import { conBoton, toast } from '../ui.js';
 
 let tipo = 'quincenal';
 let periodo = null;
@@ -100,4 +102,21 @@ export async function render(el) {
   const meses = gastoPorMes(movs, periodo.hasta, 6);
   await barras(el.querySelector('#g-meses'), meses.map((m) => m.etiqueta), [{ nombre: 'Gastado', valores: meses.map((m) => m.total) }]);
   if (tipo === 'mensual') await barras(el.querySelector('#g-q'), ['1.ª quincena', '2.ª quincena'], [{ nombre: 'Gastado', valores: [b.porQuincena.q1, b.porQuincena.q2] }]);
+  // PDF del período en pantalla, calculado con los datos de este momento.
+  const pdf = document.createElement('button');
+  pdf.type = 'button';
+  pdf.className = 'btn bloque';
+  pdf.textContent = 'Descargar PDF';
+  pdf.addEventListener('click', () => conBoton(pdf, async () => {
+    try {
+      const { descargarPDF } = await import('../pdf.js');
+      await descargarPDF({ periodo: tipo, desde: periodo.desde, hasta: periodo.hasta, datos: b, extras: [
+        ['Compras con tarjeta', compras.map((c) => [fechaLarga(c.fecha), c.concepto, cop(c.valor)])],
+        ['Dinero protegido', aportes.filter(enPeriodo).map((a) => [fechaLarga(a.fecha), `${a.tipo === 'retiro' ? 'Retiro' : 'Aporte'}: ${a.descripcion || ''}`, cop(a.valor)])],
+      ] }, ctx.cartera.tipo === 'hogar' ? 'Cartera del hogar' : 'Mi cartera');
+      toast('PDF listo');
+    } catch (e) { toast(e.message || 'No se pudo crear el PDF', 'error'); }
+  }));
+  el.querySelector('.selector-periodo').after(pdf);
+  organizar(el, b);
 }

@@ -59,6 +59,11 @@ export async function descargarPDF(rep, nombreCartera) {
     encabezado('Pagos que faltan');
     tabla({ head: [['Gasto', 'Vence', 'Estado', 'Valor']], columnStyles: { 3: { halign: 'right' } }, body: b.pendientes.map((g) => [g.nombre, fechaLarga(g.fecha_limite), g.estado, cop(g.valor)]) });
   }
+  for (const [t, filas] of rep.extras || []) {
+    if (!filas.length) continue;
+    encabezado(t);
+    tabla({ head: [['Fecha', 'Qué pasó', 'Valor']], columnStyles: { 2: { halign: 'right' } }, body: filas });
+  }
   encabezado('Todos los movimientos');
   tabla({
     head: [['Fecha', 'Qué pasó', 'Categoría', 'Quinc.', 'Estado', 'Valor']], columnStyles: { 5: { halign: 'right' } },
