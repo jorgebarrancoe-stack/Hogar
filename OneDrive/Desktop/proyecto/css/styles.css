@@ -382,3 +382,7 @@ details > summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .cabecera-inicio ~ #rapido .abrir-gasto { position: fixed; z-index: 20; right: 1.25rem; bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); width: 3.8rem; height: 3.8rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 6px 18px #007aff66; }
 .cabecera-inicio ~ #rapido .abrir-gasto::before { content: "+"; font-size: 2.2rem; font-weight: 400; line-height: 1; }
 @media (min-width: 960px) { .cabecera-inicio ~ #rapido .abrir-gasto { right: 2.5rem; bottom: 2.5rem; } }
+/* Corrige el botón invisible al editar y agrega la descripción */
+.filas .acciones .btn[type="submit"] { min-height: 2.6rem; padding: 0 1rem; background: #007aff; color: #fff; }
+.gasto-dia-edicion { grid-column: 1 / -1; }
+.hoja .h-desc { width: 100%; margin: 0; text-align: center; }

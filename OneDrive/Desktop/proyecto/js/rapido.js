@@ -83,6 +83,7 @@ function abrirHoja(historial, alGuardar) {
       <button type="button" class="h-cerrar" aria-label="Cerrar">×</button>
       <input class="h-nombre" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="¿Qué compraste?" aria-label="Qué compraste">
       <input class="h-monto" inputmode="numeric" autocomplete="off" placeholder="Monto" aria-label="Monto">
+      <input class="h-desc" maxlength="120" autocomplete="off" placeholder="Descripción (opcional)" aria-label="Descripción">
       <div class="h-chips">
         <select class="h-cat" aria-label="Categoría">${opcionesCategoria('Otros')}</select>
         <select class="h-medio" aria-label="Pagado con"><option value="">Cartera</option><option value="t">Tarjeta</option></select>
@@ -123,18 +124,18 @@ function abrirHoja(historial, alGuardar) {
     if (!concepto) { nombre.focus(); return mensaje(m, 'Escribe qué compraste.'); }
     const valor = leer();
     if (!valor) return monto.focus(); // abre el teclado numérico
-    const fecha = hoyISO(), categoria = cat.value;
+    const fecha = hoyISO(), categoria = cat.value, descripcion = q('.h-desc').value.trim();
     conBoton(boton, async () => {
       try {
         if (medio.value) {
           const [cupo, lista] = await Promise.all([cargar.cupo(id), cargar.tarjeta(id)]);
           const deuda = lista.reduce((t, x) => t + (x.tipo === 'pago' ? -1 : 1) * Number(x.valor), 0);
           if (valor > cupo - deuda) return mensaje(m, 'La compra supera el saldo de la tarjeta.');
-          await ok(db().from('tarjeta_movimientos').insert({ cartera_id: id, tipo: 'compra', concepto, categoria, valor, fecha }));
+          await ok(db().from('tarjeta_movimientos').insert({ cartera_id: id, tipo: 'compra', concepto: descripcion ? `${concepto} — ${descripcion}` : concepto, categoria, valor, fecha }));
         } else {
           const s = await cargar.saldo(id);
           if (valor > s.saldo - s.reservado) return mensaje(m, 'No tienes suficiente dinero disponible.');
-          await ok(db().from('movimientos').insert({ cartera_id: id, tipo: 'gasto_extra', concepto, categoria, valor, fecha, quincena: quincenaDe(fecha) }));
+          await ok(db().from('movimientos').insert({ cartera_id: id, tipo: 'gasto_extra', concepto, categoria, valor, fecha, quincena: quincenaDe(fecha), descripcion: descripcion || null }));
         }
         d.close();
         toast(`Gasto guardado: ${cop(valor)}`);
