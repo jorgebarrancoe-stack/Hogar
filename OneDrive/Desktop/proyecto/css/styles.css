@@ -386,3 +386,12 @@ details > summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .filas .acciones .btn[type="submit"] { min-height: 2.6rem; padding: 0 1rem; background: #007aff; color: #fff; }
 .gasto-dia-edicion { grid-column: 1 / -1; }
 .hoja .h-desc { width: 100%; margin: 0; text-align: center; }
+/* Botones al editar un gasto */
+.filas .gasto-dia-edicion .acciones { justify-content: flex-start; gap: .75rem; margin-top: 1rem; }
+.filas .gasto-dia-edicion .acciones .btn { min-height: 2.8rem; padding: 0 1.25rem; font-size: .95rem; border-radius: 999px; }
+.filas .gasto-dia-edicion .acciones .btn.sec { background: #007aff1a; }
+/* Botón + redondo para anotar gastos */
+#rapido .abrir-gasto { position: fixed; z-index: 20; right: 1.25rem; bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); display: grid; place-items: center; width: 3.8rem; height: 3.8rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 6px 18px #007aff66; }
+#rapido .abrir-gasto::before { content: "+"; font-size: 2.3rem; font-weight: 300; line-height: 1; }
+@media (min-width: 960px) { #rapido .abrir-gasto { right: 2.5rem; bottom: 2.5rem; } }
+main { padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px)); }
