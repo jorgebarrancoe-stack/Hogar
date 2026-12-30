@@ -395,3 +395,20 @@ details > summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 #rapido .abrir-gasto::before { content: "+"; font-size: 2.3rem; font-weight: 300; line-height: 1; }
 @media (min-width: 960px) { #rapido .abrir-gasto { right: 2.5rem; bottom: 2.5rem; } }
 main { padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px)); }
+/* ===== Ajustes para iPhone ===== */
+html { -webkit-text-size-adjust: 100%; }
+main, main > *, main > div > .panel { min-width: 0; max-width: 100%; }
+main .panel:has(table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 959px) {
+  input, select, textarea { font-size: max(16px, 1rem); }
+  input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; min-height: 3rem; }
+  .superior { padding-top: calc(.6rem + env(safe-area-inset-top, 0px)); }
+  .hoja { max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; }
+  main .panel table { font-size: .8rem; }
+  main .panel th, main .panel td { padding: .4rem .3rem; }
+}
+@media (max-width: 959px) {
+  main .fila { flex-wrap: wrap; }
+  main .fila .valor { white-space: normal; margin-left: auto; text-align: right; }
+  main .fila .cambia { display: block; white-space: normal; }
+}
